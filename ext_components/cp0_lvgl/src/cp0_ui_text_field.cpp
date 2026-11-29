@@ -26,11 +26,15 @@
 #include "cp0_font_service.hpp"
 #include "cp0_ui_metrics_lvgl.h"
 #include "input_keys.h"
+/* LVGL's own headers for a callback's filter (takes_taps) and the hit test's answer: neither has a public getter */
+#include "lvgl/src/core/lv_obj_event_private.h"
+#include "lvgl/src/misc/lv_event_private.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <utility>
 #include <vector>
 
@@ -124,6 +128,76 @@ void clipboard_note(int result)
 {
     g_clipboard_backoff = result == CP0_APP_CLIPBOARD_NOSERVICE || result == CP0_APP_CLIPBOARD_UNSUPPORTED;
     if (g_clipboard_backoff) g_clipboard_failed_at = lv_tick_get();
+}
+
+/* false when the finger of the event being handled is outside the object (no pointer: true) */
+bool finger_on(lv_obj_t *obj)
+{
+    lv_indev_t *indev = lv_indev_active();
+    if (!indev || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER) return true;
+    lv_point_t point;
+    lv_indev_get_point(indev, &point);
+    lv_area_t area;
+    lv_obj_get_coords(obj, &area);
+    return point.x >= area.x1 && point.x <= area.x2 && point.y >= area.y1 && point.y <= area.y2;
+}
+
+/* true when a finger does something on this object: it, or the parent it passes its events to, listens for a press or a
+ * click (or for everything, as a field's box and a list do), or is a toggle or a slider. A page body, a dialog's box and a
+ * disabled widget do not. */
+bool takes_taps(lv_obj_t *obj)
+{
+    for (; obj; obj = lv_obj_get_parent(obj)) {
+        if (lv_obj_has_state(obj, LV_STATE_DISABLED)) return false;
+        if (lv_obj_has_flag(obj, LV_OBJ_FLAG_CHECKABLE)) return true;
+#if LV_USE_SLIDER
+        if (lv_obj_has_class(obj, &lv_slider_class)) return true;
+#endif
+        for (uint32_t i = 0; i < lv_obj_get_event_count(obj); ++i) {
+            const uint32_t filter = lv_obj_get_event_dsc(obj, i)->filter & ~static_cast<uint32_t>(LV_EVENT_PREPROCESS);
+            switch (filter) {
+            case LV_EVENT_ALL:
+            case LV_EVENT_PRESSED:
+            case LV_EVENT_PRESSING:
+            case LV_EVENT_RELEASED:
+            case LV_EVENT_SHORT_CLICKED:
+            case LV_EVENT_SINGLE_CLICKED:
+            case LV_EVENT_LONG_PRESSED:
+            case LV_EVENT_CLICKED: return true;
+            default: break;
+            }
+        }
+        if (!lv_obj_has_flag(obj, LV_OBJ_FLAG_EVENT_BUBBLE)) break;
+    }
+    return false;
+}
+
+/* the point is on what a handle draws: the box round its stem and dot (its two children) */
+bool on_glyph(lv_obj_t *handle, const lv_point_t &point)
+{
+    lv_area_t stem, dot;
+    lv_obj_get_coords(lv_obj_get_child(handle, 0), &stem);
+    lv_obj_get_coords(lv_obj_get_child(handle, 1), &dot);
+    return point.x >= std::min(stem.x1, dot.x1) && point.x <= std::max(stem.x2, dot.x2) &&
+           point.y >= std::min(stem.y1, dot.y1) && point.y <= std::max(stem.y2, dot.y2);
+}
+
+/* the object a press at the point would reach if the handle were not there: the top layer's objects below it, then the
+ * screen, then the bottom layer (LVGL's own order). The field's handles do not count: one never yields to another. */
+lv_obj_t *object_under(lv_obj_t *handle, const lv_point_t &point, std::initializer_list<const lv_obj_t *> handles)
+{
+    lv_obj_t *layer = lv_obj_get_parent(handle);
+    lv_display_t *display = lv_obj_get_display(handle);
+    for (int32_t i = lv_obj_get_index(handle) - 1; i >= 0; --i) {
+        lv_obj_t *below = lv_obj_get_child(layer, i);
+        if (std::find(handles.begin(), handles.end(), below) != handles.end()) continue;
+        lv_point_t p = point;
+        if (lv_obj_t *found = lv_indev_search_obj(below, &p)) return found;
+    }
+    lv_point_t p = point;
+    if (lv_obj_t *found = lv_indev_search_obj(lv_display_get_screen_active(display), &p)) return found;
+    p = point;
+    return lv_indev_search_obj(lv_display_get_layer_bottom(display), &p);
 }
 
 } // namespace
@@ -721,6 +795,7 @@ void TextField::touch_make_handle(lv_obj_t *&handle, Role role)
     lv_obj_remove_flag(handle, LV_OBJ_FLAG_SCROLL_CHAIN);
     lv_obj_remove_flag(handle, LV_OBJ_FLAG_CLICK_FOCUSABLE);
     lv_obj_add_flag(handle, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(handle, LV_OBJ_FLAG_ADV_HITTEST); /* handle_event_cb: the invisible padding yields to what is under it */
     lv_obj_add_flag(handle, LV_OBJ_FLAG_HIDDEN); /* shown by the first layout */
     lv_obj_add_event_cb(handle, handle_event_cb, LV_EVENT_ALL, this);
     lv_obj_t *stem = lv_obj_create(handle);
@@ -813,6 +888,7 @@ void TextField::touch_build_bubble()
         lv_obj_remove_flag(button, LV_OBJ_FLAG_SCROLL_CHAIN);
         lv_obj_remove_flag(button, LV_OBJ_FLAG_CLICK_FOCUSABLE); /* a tap keeps the field as it is */
         lv_obj_add_flag(button, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(button, bubble_button_cb, LV_EVENT_PRESSING, this); /* a slide off cancels */
         lv_obj_add_event_cb(button, bubble_button_cb, LV_EVENT_CLICKED, this);
         lv_obj_set_user_data(button, reinterpret_cast<void *>(static_cast<intptr_t>(item.action)));
         lv_obj_t *label = lv_label_create(button);
@@ -1046,6 +1122,16 @@ void TextField::handle_event_cb(lv_event_t *event)
     auto *self = static_cast<TextField *>(lv_event_get_user_data(event));
     if (!self || !self->area_) return;
     lv_obj_t *target = lv_event_get_target_obj(event);
+    if (lv_event_get_code(event) == LV_EVENT_HIT_TEST) {
+        /* The stem and the dot are always the handle's. The rest of its touch area is too, unless a widget that takes taps
+         * lies under the finger (a button, a row, another field, this field's eye): then the press goes there. This
+         * field's own box stays the handle's (the area may rise over it next to the keyboard). */
+        lv_hit_test_info_t *hit = lv_event_get_hit_test_info(event);
+        if (on_glyph(target, *hit->point)) return;
+        lv_obj_t *under = object_under(target, *hit->point, {self->h_caret_, self->h_start_, self->h_end_});
+        if (under && under != self->box_ && takes_taps(under)) hit->res = false;
+        return;
+    }
     const Role role = target == self->h_start_ ? Role::Start : target == self->h_end_ ? Role::End : Role::Caret;
     self->touch_handle_event(event, role);
 }
@@ -1054,8 +1140,17 @@ void TextField::bubble_button_cb(lv_event_t *event)
 {
     auto *self = static_cast<TextField *>(lv_event_get_user_data(event));
     if (!self || !self->area_ || self->touch_ == Touch::Off) return;
-    const int action = static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_target_obj(event))));
-    self->touch_action(action);
+    lv_obj_t *button = lv_event_get_target_obj(event);
+    /* The button keeps the press while the finger moves (PRESS_LOCK, so no neighbour takes it over); off the button it is
+     * unlit and a lift does nothing, back on it it is lit again. */
+    const bool on = finger_on(button);
+    if (lv_event_get_code(event) == LV_EVENT_PRESSING) {
+        if (on) lv_obj_add_state(button, LV_STATE_PRESSED);
+        else lv_obj_remove_state(button, LV_STATE_PRESSED);
+        return;
+    }
+    if (!on) return;
+    self->touch_action(static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(button))));
 }
 
 void TextField::indev_press_cb(lv_event_t *event)

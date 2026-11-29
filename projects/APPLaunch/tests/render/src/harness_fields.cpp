@@ -6,6 +6,11 @@
  *   fielddemo                a page with six TextFields: Name (text, a few accents), Address (long: scrolls), Port
  *                            (number), Secret (password), Short (8 bytes at most), Raw (the app keeps the Ctrl keys); the first is in the input group and
  *                            focused (a scene taps or moves to another)
+ *   fielddialog              the same page with a dialog over it: a field "Boxed" and the buttons Cancel and Save
+ *   underlay KIND LABEL ROLE | underlay none   a widget on the screen under that handle's touch area (clicked, short,
+ *                            pressed, all, bubbled, checkable: it takes taps; ground, disabled: it does not)
+ *   taphandleat LABEL ROLE SPOT   a tap on the handle's touch area: dot, dotedge, stem (drawn), below, beside, top, corner
+ *   expect_clicks under|Cancel|Save N; handle_report LABEL ROLE (the geometry, for the log)
  *   clipboard server on|off|old|slow
  *                            the real launcher.sock protocol (app_request.cpp, app_request_server.cpp, the framing of
  *                            `clipboard set-len`) on a short socket path (APPLAUNCH_SOCKET), in this process, with the
@@ -36,6 +41,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -53,6 +59,9 @@ struct FieldDemo {
     std::unique_ptr<cp0::ui::Page> page;
     std::vector<std::unique_ptr<cp0::ui::TextField>> fields;
     std::vector<std::string> labels;
+    std::unique_ptr<cp0::ui::Dialog> dialog; /* fielddialog */
+    lv_obj_t *under = nullptr;               /* underlay: the widget under a handle */
+    std::map<std::string, int> clicks;       /* expect_clicks: "under", "Cancel", "Save" */
     lv_group_t *group = nullptr;
     cp0_ui_roller_page_t layout{};
 };
@@ -62,6 +71,7 @@ FieldDemo g_demo;
 void demo_destroy(FieldDemo &d)
 {
     d.fields.clear();
+    d.dialog.reset();
     d.page.reset();
     if (d.group) lv_group_delete(d.group);
     d.group = nullptr;
@@ -81,6 +91,12 @@ lv_obj_t *field_label(cp0::ui::TextField *field)
 {
     lv_obj_t *area = field && field->focus_object() ? lv_obj_get_child(field->focus_object(), 0) : nullptr;
     return area ? lv_textarea_get_label(area) : nullptr;
+}
+
+std::string label_text(lv_obj_t *button)
+{
+    lv_obj_t *label = lv_obj_get_child(button, 0);
+    return label ? lv_label_get_text(label) : "";
 }
 
 /* ---------------------------------------------------------------- the clipboard service */
@@ -234,6 +250,180 @@ void field_demo_open()
     demo_destroy(old);
 }
 
+/* A dialog as an app's name box: one field with a short word and the buttons under it (each counts its clicks; the
+ * dialog stays). */
+void field_dialog_open()
+{
+    field_demo_open();
+    FieldDemo &d = g_demo;
+    cp0::ui::DialogSpec spec;
+    spec.title = "Rename";
+    spec.page = d.page.get();
+    spec.buttons.push_back({"Cancel", cp0::ui::ButtonRole::Cancel, [] { ++g_demo.clicks["Cancel"]; }});
+    spec.buttons.push_back({"Save", cp0::ui::ButtonRole::Primary, [] { ++g_demo.clicks["Save"]; }});
+    d.dialog = std::make_unique<cp0::ui::Dialog>(d.page->root(), d.layout, spec);
+    cp0::ui::TextFieldSpec fs;
+    fs.label = "Scene name";
+    fs.text = "tape one";
+    fs.max_bytes = 24;
+    d.labels.push_back("Boxed");
+    d.fields.push_back(std::make_unique<cp0::ui::TextField>(d.dialog->body(), d.dialog->field_layout(), fs,
+                                                            cp0::ui::TextFieldEvents{}));
+    d.dialog->relayout();
+    lv_group_add_obj(d.group, d.fields.back()->focus_object());
+    lv_group_focus_obj(d.fields.back()->focus_object());
+    d.fields.back()->begin_edit();
+}
+
+namespace {
+
+lv_obj_t *handle_of(const std::string &label, const std::string &role, std::string *err)
+{
+    cp0::ui::TextField *field = find_field(label);
+    const cp0::ui::TextField::TouchUi ui = field ? field->touch_ui() : cp0::ui::TextField::TouchUi{};
+    lv_obj_t *handle = role == "caret" ? ui.caret_handle : role == "start" ? ui.start_handle : role == "end" ? ui.end_handle : nullptr;
+    if (!handle && err) *err = "no " + role + " handle on " + label;
+    if (handle) lv_obj_update_layout(handle);
+    return handle;
+}
+
+/* what the handle draws: the box round its stem and dot */
+lv_area_t glyph_of(lv_obj_t *handle)
+{
+    lv_area_t stem, dot;
+    lv_obj_get_coords(lv_obj_get_child(handle, 0), &stem);
+    lv_obj_get_coords(lv_obj_get_child(handle, 1), &dot);
+    return {std::min(stem.x1, dot.x1), std::min(stem.y1, dot.y1), std::max(stem.x2, dot.x2), std::max(stem.y2, dot.y2)};
+}
+
+void under_count_cb(lv_event_t *) { ++g_demo.clicks["under"]; }
+
+void under_all_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) == LV_EVENT_CLICKED) ++g_demo.clicks["under"];
+}
+
+void under_ignore_cb(lv_event_t *) {}
+
+} // namespace
+
+bool underlay(const std::string &kind, const std::string &label, const std::string &role, std::string *err)
+{
+    if (g_demo.under) lv_obj_delete(g_demo.under);
+    g_demo.under = nullptr;
+    g_demo.clicks.erase("under");
+    if (kind == "none") return true;
+    lv_obj_t *handle = handle_of(label, role, err);
+    if (!handle) return false;
+    lv_area_t a;
+    lv_obj_get_coords(handle, &a);
+    /* the whole touch area and a little more: the glyph lies over it too */
+    lv_obj_t *obj = lv_obj_create(lv_screen_active());
+    lv_obj_remove_style_all(obj);
+    lv_obj_set_pos(obj, a.x1 - 4, a.y1);
+    lv_obj_set_size(obj, a.x2 - a.x1 + 9, a.y2 - a.y1 + 9);
+    lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
+    g_demo.under = obj;
+    if (kind == "clicked" || kind == "disabled") {
+        lv_obj_add_event_cb(obj, under_count_cb, LV_EVENT_CLICKED, nullptr);
+        if (kind == "disabled") lv_obj_add_state(obj, LV_STATE_DISABLED);
+    } else if (kind == "short") {
+        lv_obj_add_event_cb(obj, under_count_cb, LV_EVENT_SHORT_CLICKED, nullptr);
+    } else if (kind == "pressed") {
+        lv_obj_add_event_cb(obj, under_count_cb, LV_EVENT_PRESSED, nullptr);
+    } else if (kind == "all") { /* one callback for everything, as a field box or a slider has */
+        lv_obj_add_event_cb(obj, under_all_cb, LV_EVENT_ALL, nullptr);
+    } else if (kind == "bubbled") { /* a plain child that passes its events to a clickable parent */
+        lv_obj_add_event_cb(obj, under_count_cb, LV_EVENT_CLICKED, nullptr);
+        lv_obj_t *child = lv_obj_create(obj);
+        lv_obj_remove_style_all(child);
+        lv_obj_set_size(child, lv_pct(100), lv_pct(100));
+        lv_obj_remove_flag(child, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+        lv_obj_add_flag(child, LV_OBJ_FLAG_EVENT_BUBBLE);
+    } else if (kind == "checkable") { /* a toggle with no callback of its own */
+        lv_obj_add_flag(obj, LV_OBJ_FLAG_CHECKABLE);
+    } else if (kind == "ground") { /* clickable but nothing listens for a finger: a page body, a dialog's box */
+        lv_obj_add_event_cb(obj, under_ignore_cb, LV_EVENT_DELETE, nullptr);
+        lv_obj_add_event_cb(obj, under_ignore_cb, LV_EVENT_KEY, nullptr);
+    } else {
+        if (err) *err = "underlay: unknown kind " + kind;
+        return false;
+    }
+    return true;
+}
+
+bool handle_point(const std::string &label, const std::string &role, const std::string &spot, int *x, int *y, std::string *err)
+{
+    lv_obj_t *handle = handle_of(label, role, err);
+    if (!handle) return false;
+    lv_area_t a, stem, dot;
+    lv_obj_get_coords(handle, &a);
+    lv_obj_get_coords(lv_obj_get_child(handle, 0), &stem);
+    lv_obj_get_coords(lv_obj_get_child(handle, 1), &dot);
+    const lv_area_t glyph = glyph_of(handle);
+    const int dot_x = (dot.x1 + dot.x2) / 2, dot_y = (dot.y1 + dot.y2) / 2;
+    if (spot == "dot") {
+        *x = dot_x, *y = dot_y;
+    } else if (spot == "dotedge") { /* the dot's left rim */
+        *x = dot.x1 + 1, *y = dot_y;
+    } else if (spot == "stem") {
+        *x = (stem.x1 + stem.x2) / 2, *y = (stem.y1 + stem.y2) / 2;
+    } else if (spot == "below") { /* just under the dot */
+        *x = dot_x, *y = glyph.y2 + 3;
+    } else if (spot == "beside") { /* just outside the glyph, at the dot's height */
+        *x = glyph.x1 - 3 >= a.x1 ? glyph.x1 - 3 : glyph.x2 + 3, *y = dot_y;
+    } else if (spot == "top") { /* the top of the area, beside the glyph */
+        *x = glyph.x1 - 3 >= a.x1 ? glyph.x1 - 3 : glyph.x2 + 3, *y = a.y1 + 1;
+    } else if (spot == "corner") {
+        *x = a.x2 - 2, *y = a.y2 - 2;
+    } else {
+        if (err) *err = "handle spot: dot|dotedge|stem|below|beside|top|corner";
+        return false;
+    }
+    if (*x < a.x1 || *x > a.x2 || *y < a.y1 || *y > a.y2) {
+        if (err) *err = "handle spot " + spot + " lies outside the handle's touch area";
+        return false;
+    }
+    return true;
+}
+
+bool expect_clicks(const std::string &name, int count, std::string *err)
+{
+    const auto it = g_demo.clicks.find(name);
+    const int have = it == g_demo.clicks.end() ? 0 : it->second;
+    if (have != count) {
+        if (err) *err = "expect_clicks: " + name + " was clicked " + std::to_string(have) + " times, not " + std::to_string(count);
+        return false;
+    }
+    std::printf("expect_clicks ok: %s %d\n", name.c_str(), count);
+    return true;
+}
+
+bool handle_report(const std::string &label, const std::string &role, std::string *err)
+{
+    lv_obj_t *handle = handle_of(label, role, err);
+    if (!handle) return false;
+    lv_area_t a, box;
+    lv_obj_get_coords(handle, &a);
+    const lv_area_t g = glyph_of(handle);
+    lv_obj_get_coords(find_field(label)->focus_object(), &box);
+    std::printf("handle_report %s %s: target %d, touch %d,%d..%d,%d, glyph %d,%d..%d,%d, field y %d..%d\n", label.c_str(),
+                role.c_str(), cp0_ui_tok(CP0_TOK_TARGET), a.x1, a.y1, a.x2, a.y2, g.x1, g.y1, g.x2, g.y2, box.y1, box.y2);
+    if (g_demo.dialog) {
+        lv_obj_t *dialog_box = g_demo.dialog->focus_object();
+        for (uint32_t i = 0; i < lv_obj_get_child_count(dialog_box); ++i) {
+            lv_obj_t *button = lv_obj_get_child(dialog_box, i);
+            if (!lv_obj_check_type(button, &lv_button_class)) continue;
+            lv_area_t b;
+            lv_obj_get_coords(button, &b);
+            std::printf("handle_report   button %s %d,%d..%d,%d\n", label_text(button).c_str(), b.x1, b.y1, b.x2, b.y2);
+        }
+    }
+    return true;
+}
+
 bool field_state(const std::string &label, FieldState *out, std::string *err)
 {
     cp0::ui::TextField *field = find_field(label);
@@ -319,12 +509,6 @@ lv_point_t centre_of(const lv_area_t &a)
     return {(a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2};
 }
 
-std::string label_text(lv_obj_t *button)
-{
-    lv_obj_t *label = lv_obj_get_child(button, 0);
-    return label ? lv_label_get_text(label) : "";
-}
-
 } // namespace
 
 bool touch_point(const std::string &label, const std::string &what, int *x, int *y, std::string *err)
@@ -339,15 +523,21 @@ bool touch_point(const std::string &label, const std::string &what, int *x, int 
     lv_area_t a;
     if (what.rfind("bubble:", 0) == 0) {
         if (!ui.bubble) return bad("touch: no bubble on " + label);
-        const std::string want = what.substr(7);
+        std::string want = what.substr(7), where; /* TEXT, TEXT:jitter (a few px off the middle), TEXT:below (outside) */
+        const size_t colon = want.find(':');
+        if (colon != std::string::npos) {
+            where = want.substr(colon + 1);
+            want.resize(colon);
+            if (where != "jitter" && where != "below") return bad("touch: a button's place is jitter or below");
+        }
         lv_obj_update_layout(ui.bubble);
         for (uint32_t i = 0; i < lv_obj_get_child_count(ui.bubble); ++i) {
             lv_obj_t *button = lv_obj_get_child(ui.bubble, i);
             if (lv_obj_has_flag(button, LV_OBJ_FLAG_FLOATING)) continue; /* the outline frame */
             if (label_text(button) != want) continue;
             lv_obj_get_coords(button, &a);
-            *x = centre_of(a).x;
-            *y = centre_of(a).y;
+            *x = centre_of(a).x + (where == "jitter" ? 5 : 0);
+            *y = where == "below" ? a.y2 + 12 : centre_of(a).y + (where == "jitter" ? 4 : 0);
             return true;
         }
         return bad("touch: the bubble has no button " + want);
@@ -368,6 +558,20 @@ bool touch_point(const std::string &label, const std::string &what, int *x, int 
     *x = centre_of(a).x;
     *y = centre_of(a).y;
     return true;
+}
+
+bool touch_pressed(const std::string &label, const std::string &text, bool *pressed, std::string *err)
+{
+    cp0::ui::TextField *field = find_field(label);
+    const cp0::ui::TextField::TouchUi ui = field ? field->touch_ui() : cp0::ui::TextField::TouchUi{};
+    for (uint32_t i = 0; ui.bubble && i < lv_obj_get_child_count(ui.bubble); ++i) {
+        lv_obj_t *button = lv_obj_get_child(ui.bubble, i);
+        if (lv_obj_has_flag(button, LV_OBJ_FLAG_FLOATING) || label_text(button) != text) continue;
+        *pressed = lv_obj_has_state(button, LV_STATE_PRESSED);
+        return true;
+    }
+    if (err) *err = "no bubble button " + text + " on " + label;
+    return false;
 }
 
 bool touch_expect(const std::string &label, const std::string &what, const std::string &arg, std::string *err)
