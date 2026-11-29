@@ -2726,6 +2726,26 @@ bool run_line(Run &run, const Scene &scene, const Line &line)
             touch_at(run, 0, x, y);
             settle(i == 0 ? 90 : 400);
         }
+    } else if (cmd == "movebubble" || cmd == "liftbubble") {
+        /* movebubble LABEL TEXT[:jitter|:below]: the finger that is down (holdbubble) moves in steps to that place of the
+         * bubble's button TEXT and stays; liftbubble: it lifts there */
+        if (w.size() != 3) return fail(scene, line, "usage: movebubble|liftbubble LABEL TEXT[:jitter|:below]");
+        int x = 0, y = 0;
+        std::string why;
+        if (!harness::touch_point(w[1], "bubble:" + w[2], &x, &y, &why)) return fail(scene, line, why);
+        touch_at(run, 1, x, y);
+        settle(120);
+        if (cmd == "liftbubble") {
+            touch_at(run, 0, x, y);
+            settle(400);
+        }
+    } else if (cmd == "expect_pressed") {
+        if (w.size() != 4 || (w[3] != "on" && w[3] != "off")) return fail(scene, line, "usage: expect_pressed LABEL TEXT on|off");
+        bool pressed = false;
+        std::string why;
+        if (!harness::touch_pressed(w[1], w[2], &pressed, &why)) return fail(scene, line, why);
+        if (pressed != (w[3] == "on")) return fail(scene, line, "expect_pressed: " + w[2] + (pressed ? " is pressed" : " is not pressed"));
+        std::printf("expect_pressed ok: %s %s\n", w[2].c_str(), w[3].c_str());
     } else if (cmd == "holdbubble") {
         /* holdbubble LABEL TEXT: the finger goes down on the middle of the bubble's button TEXT and stays (until release):
          * the pressed look of the button, for a shot */
@@ -2823,6 +2843,32 @@ bool run_line(Run &run, const Scene &scene, const Line &line)
     } else if (cmd == "fielddemo") {
         harness::field_demo_open();
         settle(400);
+    } else if (cmd == "fielddialog") {
+        harness::field_dialog_open();
+        settle(600);
+    } else if (cmd == "underlay") {
+        if (!(w.size() == 4 || (w.size() == 2 && w[1] == "none")))
+            return fail(scene, line, "usage: underlay KIND LABEL caret|start|end | underlay none");
+        std::string why;
+        if (!harness::underlay(w[1], w.size() == 4 ? w[2] : "", w.size() == 4 ? w[3] : "", &why)) return fail(scene, line, why);
+        settle(100);
+    } else if (cmd == "taphandleat") {
+        if (w.size() != 4) return fail(scene, line, "usage: taphandleat LABEL caret|start|end dot|dotedge|stem|below|beside|top|corner");
+        int x = 0, y = 0;
+        std::string why;
+        if (!harness::handle_point(w[1], w[2], w[3], &x, &y, &why)) return fail(scene, line, why);
+        touch_at(run, 1, x, y);
+        settle(80);
+        touch_at(run, 0, x, y);
+        settle(700); /* past the double tap's window: the next tap on a field is a single one */
+    } else if (cmd == "expect_clicks") {
+        if (w.size() != 3) return fail(scene, line, "usage: expect_clicks under|Cancel|Save N");
+        std::string why;
+        if (!harness::expect_clicks(w[1], to_int(w[2]), &why)) return fail(scene, line, why);
+    } else if (cmd == "handle_report") {
+        if (w.size() != 3) return fail(scene, line, "usage: handle_report LABEL caret|start|end");
+        std::string why;
+        if (!harness::handle_report(w[1], w[2], &why)) return fail(scene, line, why);
     } else if (cmd == "clipboard") {
         std::string why;
         if (!harness::clipboard_command(w, &why)) return fail(scene, line, why);

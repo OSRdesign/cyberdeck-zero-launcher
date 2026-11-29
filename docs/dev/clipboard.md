@@ -115,9 +115,27 @@ the touch UI is shown.
 - Handle: drawn as a 14 px dot on a 2 x 6 px stem at the character edge, in the editing blue; its **touch area is the TARGET
   token wide and high** (7 mm, at least 44 px), under the text line. Range handles hang to the left of the start edge and
   to the right of the end edge, so their areas never overlap (a one-character selection too).
+- **Under a handle** (after the app re-pins found the padding taking taps from a dialog's Cancel, a form row and a list
+  row). The drawn stem and dot (the box round them, 14 to 16 x 19 px) are always the handle's. The rest of the touch area
+  is the handle's too, **unless a widget that takes taps lies under the finger**: then the press goes there, as without a
+  handle (and, being a press elsewhere, puts the handles away; the field's eye keeps them). "Takes taps": the object under
+  the point, or the parent it bubbles its events to, has a callback for a press, release or click event (or for all
+  events), or is a toggle (`CHECKABLE`) or a slider, and is not disabled. A page body, a dialog's box, a label and a
+  disabled button do not, so the 7 mm area is whole over them; the field's own box stays the handle's (next to the
+  keyboard the area rises over it). A new widget that acts only through its LVGL class (a bare dropdown, say) would need
+  a line in `takes_taps()`. Where the glyph itself overlaps a button (the foot of the dot over a dialog's buttons at
+  480x320, 3 px) the handle wins on those pixels. So over a button the finger's target is the glyph plus whatever is free
+  above the button (under a dialog's field: a strip 7 mm wide and about 2.8 mm high, from the text line to the buttons).
+  How: `LV_OBJ_FLAG_ADV_HITTEST` and `LV_EVENT_HIT_TEST` in `handle_event_cb`; a drag that started on the handle stays
+  with it (`PRESS_LOCK`). No change to what is drawn, no API.
 - Bubble: buttons of the TARGET token height (width: the text and 2 x SPACE_M, at least TARGET), 1 px dividers, dark
   with a light edge; no shadow, no animation, no fade. Centred on the selection and clamped into the screen with a
   SPACE_S margin.
+- **Sliding off a button cancels it.** The button the finger went down on keeps the press (LVGL's `PRESS_LOCK`, so a
+  neighbour never takes it over): while the finger is outside it the pressed fill is gone and a lift does nothing (the
+  bubble stays as it was); back on that button it is lit again and the lift acts. A finger that wanders inside the button
+  taps it as before; the edge is the button's own, with no margin outside it. (`bubble_button_cb`: `PRESSING` and
+  `CLICKED`.)
 - Vertical: above the field if it fits under the header; else below the handles if the keyboard leaves room (800x480 with
   the keyboard up and a field near the top, or no keyboard); else, **with the keyboard up and no room**, over the label row
   and the field's top padding, above the text line, with the **buttons squeezed down to 44 px at least**
@@ -139,6 +157,14 @@ so a drag past the right edge moves a character per event. A press that finds no
 all) is not seen by the input-device event, so the touch UI stays; every page has a clickable body or screen today.
 A short handle area on the tightest layouts, and the squeezed bubble, are above. Not verified on a board: the feel of
 the handles, whether a finger reaches the 28 px handle areas next to the keyboard, SPI redraw cost.
+
+Sliding off a button: `clipboard_bubble_slide` (480x320, 640x480, 800x480, 1280x720): off the bubble, onto a
+neighbour, jitter inside the button, off and back; commands `holdbubble`, `movebubble`, `liftbubble`, `expect_pressed`.
+
+Under a handle: `clipboard_handle_under` (480x320, 640x480, 800x480, 720x720, 1280x720) and
+`pda_clipboard_handle_under` (480x640, 480x800): a dialog's Cancel and Save under the handles, widgets of each kind under
+the padding, taps and a drag on the glyph, the ground and a disabled button, the field's own box, no handle; commands
+`fielddialog`, `underlay`, `taphandleat`, `expect_clicks`, `handle_report`.
 
 Scenes (headless, with injected touch; the harness checks the geometry of every shown bubble and handle: inside the
 screen, under the header, above the keyboard, off the text line, touch areas, range handles apart): `clipboard_bubble`

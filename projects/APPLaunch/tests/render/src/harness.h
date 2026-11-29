@@ -257,6 +257,12 @@ struct FieldState {
     int label_x1 = 0, label_y1 = 0, label_y2 = 0;
     int span_x1 = 0, span_x2 = 0; /* the selected span in screen x */
 };
+/* touch under a handle (docs/dev/clipboard.md step 2): see harness_fields.cpp's header comment */
+void field_dialog_open();
+bool underlay(const std::string &kind, const std::string &label, const std::string &role, std::string *err);
+bool handle_point(const std::string &label, const std::string &role, const std::string &spot, int *x, int *y, std::string *err);
+bool expect_clicks(const std::string &name, int count, std::string *err);
+bool handle_report(const std::string &label, const std::string &role, std::string *err);
 bool field_state(const std::string &label, FieldState *out, std::string *err);
 /* a point just inside the left edge of character `index` of the field's text, on its line (screen coordinates) */
 bool field_char_point(const std::string &label, int index, int *x, int *y, std::string *err);
@@ -269,6 +275,7 @@ bool touch_point(const std::string &label, const std::string &what, int *x, int 
  * field, every touch area at least the TARGET token, the range handles apart. */
 bool touch_expect(const std::string &label, const std::string &what, const std::string &arg, std::string *err);
 bool field_editing(const std::string &label, bool *editing, std::string *err);
+bool touch_pressed(const std::string &label, const std::string &text, bool *pressed, std::string *err);
 bool clipboard_command(const std::vector<std::string> &words, std::string *err);
 void clipboard_reset(); /* stops the fake launcher side and removes its socket */
 
