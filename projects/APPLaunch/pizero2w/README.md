@@ -278,6 +278,12 @@ the FZ-M1 tablet, step by step:
 
 ## Settings > Updates
 
+| Updates | Packages |
+| --- | --- |
+| ![Updates for the launcher, packages and apps](../../../docs/screenshots/updates-640x480.png) | ![Package list with the safe set to upgrade](../../../docs/screenshots/updates-packages-640x480.png) |
+
+*PC renders at 640x480 with sample data.*
+
 **The launcher.** Install is offered on release builds. It needs 300 MB free and, on a battery board, 50 % or the
 charger. It downloads, checks the checksum, asks for the sudo password, makes a backup, installs with the options of
 your first install, and puts the old version back if the new one does not start within 90 s.
@@ -304,6 +310,10 @@ live on the `small-screen` branch). If `dpkg -l` shows the old packages `2048`, 
 ## Multitasking
 
 Up to 4 apps stay open. **On by default** where the short side of the screen is 480 px or more (not on 480x320).
+
+![The Open apps screen](../../../docs/screenshots/switcher-640x480.png)
+
+*PC render at 640x480 with sample data.*
 
 - **Open apps:** three fingers held still for 1 s, a 0.5 s long-press on the clock, Alt+Tab, or Super tapped twice or
   held 0.6 s. Super tapped once goes home.

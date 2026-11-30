@@ -33,9 +33,9 @@ describes v0.10.12.
 
 ## Screenshots
 
-Pictures marked "captured" or with a board name come from the screens of real boards (test builds of v0.10.11 and
-v0.10.12). Those marked "render" are made on a PC by the launcher's render harness at 640x480, with made-up sample
-data; they are not pictures of a board.
+Pictures with a board name come from the screens of real boards (test builds of v0.10.11 and v0.10.12). Those marked
+"render" are made on a PC by the launcher's render harness at 640x480, with sample data (the network, user and device
+names, installed apps and updates are made up); they are not pictures of a board.
 
 | Quick controls (Pi 4 B, 800x480) | Text selection in an app (Pi 4 B, 800x480) |
 | --- | --- |
@@ -44,12 +44,18 @@ data; they are not pictures of a board.
 | Home grid (render) | Open apps (render) |
 | --- | --- |
 | ![Home grid, 640x480](docs/screenshots/home-640x480.png) | ![App switcher](docs/screenshots/switcher-640x480.png) |
-| **Settings** (render) | **Settings > Apps > Installed** (render) |
-| ![Settings](docs/screenshots/settings-deck.png) | ![Installed apps](docs/screenshots/apps-installed-640x480.png) |
+| **Settings** (render) | **Settings > Screen** (render) |
+| ![Settings](docs/screenshots/settings-640x480.png) | ![Screen settings](docs/screenshots/settings-screen-640x480.png) |
+| **Settings > Wi-Fi** (render) | **Settings > Bluetooth**, paired devices (render) |
+| ![Wi-Fi networks](docs/screenshots/settings-wifi-640x480.png) | ![Paired Bluetooth devices](docs/screenshots/settings-bluetooth-640x480.png) |
+| **Settings > Apps > Installed** (render) | **Settings > Updates** (render) |
+| ![Installed apps](docs/screenshots/apps-installed-640x480.png) | ![Updates page](docs/screenshots/updates-640x480.png) |
+| **SSH** (render) | **Calculator** (render) |
+| ![SSH connection form](docs/screenshots/ssh-640x480.png) | ![Calculator](docs/screenshots/calculator-640x480.png) |
 
-| Calculator (render) | Portrait home grid (Orange Pi Zero 2W, 320x480, captured from the board) |
-| --- | --- |
-| ![Calculator](docs/screenshots/calculator.png) | ![Portrait home grid](docs/screenshots/board-home-portrait-orangepi-320x480.png) |
+| Portrait home grid (Orange Pi Zero 2W, 320x480, captured from the board) |
+| --- |
+| ![Portrait home grid](docs/screenshots/board-home-portrait-orangepi-320x480.png) |
 
 More portrait pictures are in [the PDA guide](docs/PDA-PROFILE.md).
 

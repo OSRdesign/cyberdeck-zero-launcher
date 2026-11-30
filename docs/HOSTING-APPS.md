@@ -71,6 +71,12 @@ below), or at once after Settings > Apps > Sources > Sync my sources (key `S`).
 
 ## Using Settings > Apps on the deck
 
+| Installed | Available | Sources |
+| --- | --- | --- |
+| ![Installed apps with one update offered](screenshots/apps-installed-640x480.png) | ![Apps that can be installed](screenshots/apps-available-640x480.png) | ![Two sources, one switched off](screenshots/apps-sources-640x480.png) |
+
+*PC renders at 640x480 with sample data.*
+
 **Levels.** Settings > Apps lists **Installed (N)**, **Available (M)** and **Sources**; the counts follow every
 install, removal, sync and check. **Installed** lists the installed apps; Enter or a tap on one opens its actions
 (Description when the app has one, Update when an update is offered, Remove, Cancel). **Available** lists the apps of
