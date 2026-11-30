@@ -2,20 +2,23 @@
 
 Since v0.8.8 the launcher can run upright, as a small handheld with a pen: a portrait screen, a handwriting band at the
 bottom for text, and a single-stroke handwriting alphabet you can train on your own hand. This page says what it is,
-how to turn it on and how to write with it. The pictures are renders made by the launcher's render harness at 480x800,
-not photographs of the board. They were re-rendered with v0.10.10.
+how to turn it on and how to write with it. The pictures are renders made on a PC by the launcher's render harness, not
+photographs of a board. Except for the Serial Console ones (from the apps repository), they match the launcher's
+current renders (v0.10.12).
 
 ## What it is
 
 - A **profile you choose**, never detected. The landscape profile of the same board is unchanged.
-- A portrait panel of 480x800 (the Raspberry Pi 3A+ with the Waveshare 4.3" DSI screen, turned) or 480x640 (3.5 to 4
-  inch). The home grid has three columns, the status strip is drawn smaller and page titles show only the last part of
-  a path ("Screen", not "Settings > Screen").
+- A portrait panel of 480x800 (the Raspberry Pi 3A+ with the Waveshare 4.3" DSI screen, turned), 480x640 (3.5 to 4
+  inch) or, without the band, 320x480. At 480 px wide the home grid has three columns, the status strip is drawn smaller
+  and page titles show only the last part of a path ("Screen", not "Settings > Screen").
 - Apps that declare a portrait size are shown as they are. A landscape app that fits is run turned by a quarter turn;
   compat apps and apps that do not fit are hidden.
 - The app switcher is on, as on every panel whose short side is 480 px or more.
 
-![Home grid, three columns](images/pda/pda-home.png)
+| Render, 480x800 | Captured from the screen of an Orange Pi Zero 2W, 320x480 |
+| --- | --- |
+| ![Home grid, three columns](images/pda/pda-home.png) | ![Portrait home grid on a 3.5 inch panel](screenshots/board-home-portrait-orangepi-320x480.png) |
 
 ## Install
 
@@ -25,7 +28,9 @@ On the Pi 3A+, add the board flag to the install command, and pass the same flag
 sudo ./install.sh --board pi3a-wsdsi43-portrait
 ```
 
-Then reboot. The other flags (`--keyboard-name`, and so on) are as in the [README](../README.md#quick-start).
+Then reboot. The other flags (`--keyboard-name`, and so on) are as in the [README](../README.md#quick-start). Which side is up, and
+going back to landscape:
+[Pi port README, PDA](../projects/APPLaunch/pizero2w/README.md#pda-portrait-on-the-43-dsi-panel).
 
 ## PDA mode in Settings
 
@@ -170,9 +175,7 @@ upper 802 px, a little under two thirds. Home grid, Settings and terminal use th
 status strip and the page titles are the ones of a wide portrait screen (a whole path such as "System > Keyboard
 test", where the 480 px screens show the last part only).
 
-These four pictures are renders made by the launcher's render harness at 800x1280 (scenes `pda_tablet`,
-`pda_tablet_terminal` and `pda_mode` in `projects/APPLaunch/tests/render/`), with the tablet's board name and panel
-size. They are not photographs of the tablet.
+These four pictures are renders at 800x1280, not photographs of the tablet.
 
 | Home grid | Band under a text field | Terminal, Ctrl armed | Screen > PDA mode |
 | --- | --- | --- | --- |
@@ -185,15 +188,12 @@ Panasonic stylus is not detected, probably because it needs Panasonic's own driv
 
 ## Limits
 
-- Accuracy has only been measured on synthetic strokes made from the table's own templates (99.5 % correct on them,
-  about 82 % under harsh noise). On the first board test 11 of 26 letters were refused before the training page
-  existed. A capture session with a real stylus is planned.
-- The physical size of the Pi 4 B's Freenove panel is a guess, to be checked with a ruler.
-- Keys from the band do not reach compat apps (they are hidden on portrait).
-- An app shown upright in portrait (it declares `X-Portrait`) draws the band itself, by the same setting, once it is
-  built with a launcher toolkit that has it (v0.8.11, report 044; Serial Console so far, see "Apps with the band"). The
-  app reads your trained glyphs when it starts: a glyph trained while it is open counts there after its next start.
-  Apps shown turned, and apps built with an older toolkit, keep the standard keyboard.
-- A turned app at rotation 180 (PDA mode On rotate right) has not run on a board.
-- PDA mode's restart (exit status 76, restarted by both launcher units) was tried on the tablet (v0.8.9, see "Large
-  screens: the tablet"); a run on a Pi board is not recorded.
+- Recognition has not been measured with a real stylus; train the glyphs that are often refused.
+- Apps shown turned, and apps built with an older toolkit, keep the standard keyboard instead of the band.
+- An app reads your trained glyphs when it starts: a glyph trained while it is open counts after its next start.
+- A turned app at rotation 180 (PDA mode On rotate right) has not run on a board, and PDA mode's restart is recorded
+  as tried on the tablet only.
+
+## Development
+
+Accuracy figures, other open points and how the renders are made: [PDA notes](dev/pda-notes.md).

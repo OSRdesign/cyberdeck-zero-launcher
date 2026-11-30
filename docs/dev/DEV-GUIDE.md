@@ -67,6 +67,9 @@ then `python tools/make_registry.py --owner OSRdesign --repo cyberdeck-zero-apps
   Pi 3A+, the Pi 5 and the HackBerry, with each board's quirks built in (`--dry-run` prints the commands). Only the
   device operator runs it against a board. See `tools/boards/README.md`.
 - Building a native Settings page: `docs/dev/native-settings-page-howto.md`.
+- Pi port internals: `docs/dev/pi-port/` ([port](pi-port/port-internals.md), [install](pi-port/install-internals.md),
+  [boards](pi-port/boards.md), [updates](pi-port/updates.md), [network share helper](pi-port/network-share-helper.md));
+  [Settings > Apps internals](apps-internals.md), [clipboard](clipboard.md).
 
 **Definition of done for a launcher UI task** (before the hand-off report):
 
@@ -93,7 +96,7 @@ Steps 2-4 are one command: `tools/dev/check-all.sh`.
   absolute paths.
 - A backgrounded remote process must have stdin, stdout and stderr redirected or the ssh call never returns.
 - Line endings: the repos use LF (`.gitattributes`); upstream viz1090 uses CRLF, so patch it with `sed`.
-- Commit identity: `git -c user.name=OSRdesign -c user.email=oliviersr@gmail.com commit ...` and end the message with
+- Commit identity: `git -c user.name=OSRdesign -c user.email=157315681+OSRdesign@users.noreply.github.com commit ...` and end the message with
   the `Co-Authored-By: Claude ...` trailer the session was given. Do not rewrite published history.
 - The launcher only repaints what changes: anything else writing to `/dev/fb0` leaves residue. The service waits
   for the boot to finish for that reason. The user wants the normal boot lines visible: do not add `quiet` or
