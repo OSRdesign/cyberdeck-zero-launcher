@@ -78,6 +78,8 @@ Reports 001 to 019 are mostly task hand-offs (`NNN-handoff.md`, by the builder) 
 | [`060-vinyl-p2-plan.md`](060-vinyl-p2-plan.md) | Vinyl music player: the P2 plan (steps, architecture, board matrix, decisions D20-D33 and the owner's answers) |
 | [`061-vinyl-music-server-study.md`](061-vinyl-music-server-study.md) | How Vinyl could play from a network music server (study, 2026-11-17): Subsonic/OpenSubsonic, Jellyfin, DLNA, MPD, SMB/NFS compared; streaming layer, RAM buffer, SD cache, credentials; phases N1-N3; owner decisions M1-M12 open |
 | [`062-vhs-plan.md`](062-vhs-plan.md) | VHS, the camera and photo app (plan): one camera, photos, video, scenes, codec picker, post-recording conversion, windowed and full-screen playback; decisions D1-D29 accepted 2026-11-14; P0 results added 2026-11-14 |
+| [`063-deck-atlas-t114-study.md`](063-deck-atlas-t114-study.md) | Deck Atlas with the T114-BLE-GPS: LNS position source, NavLink waypoints, later GPX tracks, routes and sync; phased plan P0-P6; owner rulings 2026-12-05 |
+| [`063a-p0-results.md`](063a-p0-results.md) | P0 spike results on seveninch: LNS content and rate, MTU, bond state, NavLink HELLO and WP_LIST bytes; go for P1 and P2 |
 
 ## Cited but not in the repository
 
