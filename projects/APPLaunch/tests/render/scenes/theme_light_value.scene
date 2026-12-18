@@ -1,0 +1,21 @@
+# Launcher themes step 1 (report 067 T6): Settings > Screen (a value list) and its DarkTime choice page in the Light theme. Review only (contact sheets, no golden), the five
+# default sizes. Theme 1 is applied at boot as main.cpp does (scene command "theme").
+title theme Light: value
+review
+theme 1
+env APPLAUNCH_DEV 0
+apps Settings CLI SSH Calculator
+clock 20:30
+wifi 70
+bt on
+home
+launch Settings
+wait 300
+key ENTER
+wait 300
+expect_ground
+shot theme_light_value
+key DOWN
+key ENTER
+wait 300
+shot theme_light_choice

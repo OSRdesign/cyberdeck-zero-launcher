@@ -11,6 +11,7 @@
 #include "cp0_font_service.hpp"
 #include "cp0_ui_list.h"
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 #include "cp0_ui_widgets.hpp"
 #include "cp0_zone_ui.h"
 #include "strokes_train.h"
@@ -38,24 +39,22 @@ namespace {
 constexpr const char *kFailing = "b p s e m o q r y z"; /* refused at the owner's first board test (report 042) */
 constexpr const char *kLogName = "strokes-training.txt";
 constexpr const char *kTextFace = "Montserrat-Medium.ttf"; /* glyph labels beyond ASCII (c cedilla, ae) */
-constexpr uint32_t kButton = 0x2A2A2A;          /* the Dialog's buttons */
-constexpr uint32_t kButtonPressed = 0x2D9CDB;
-constexpr uint32_t kFocus = 0x2D9CDB;           /* the TextField's editing border: the focused button */
-constexpr uint32_t kText = CP0_UI_LIST_TEXT_RGB;
-constexpr uint32_t kGrey = CP0_UI_LIST_SECTION_RGB;
-constexpr uint32_t kGuideInk = 0x6E7878;        /* the glyph's shape: light ink */
-constexpr uint32_t kBoxBg = 0x141818;           /* the writing boxes' (cp0_zone.h) */
-constexpr uint32_t kBoxBorder = 0x465050;
+/* Colours: the active theme (cp0_ui_theme.h), read when an object is drawn: button / accent (the Dialog's buttons,
+ * pressed), accent (the TextField's editing border: the focused button), text, text_muted (the list's section grey),
+ * zone_guide_ink (the glyph's shape: light ink), zone_box / zone_box_border (the writing boxes', cp0_zone.h), and the
+ * list's ok / warn / error for the verdicts and marks. */
 constexpr uint32_t kFlashMs = 600;
+
+const cp0_ui_theme_t &th() { return *cp0_ui_theme(); }
 constexpr int kMaxLinePts = 160;                /* points of a drawn shape (thinned beyond) */
 
 uint32_t verdict_rgb(int verdict)
 {
     switch (verdict) {
-    case STROKES_TRAIN_OK: return CP0_UI_LIST_OK_RGB;
-    case STROKES_TRAIN_WRONG: return CP0_UI_LIST_WARN_RGB;
-    case STROKES_TRAIN_REFUSED: return CP0_UI_LIST_BAD_RGB;
-    default: return kGrey;
+    case STROKES_TRAIN_OK: return th().ok;
+    case STROKES_TRAIN_WRONG: return th().warn;
+    case STROKES_TRAIN_REFUSED: return th().error;
+    default: return th().text_muted;
     }
 }
 
@@ -320,10 +319,10 @@ private:
         /* everything fits above the band: the column never scrolls (the summary's rows scroll in their own box) */
         lv_obj_remove_flag(column, LV_OBJ_FLAG_SCROLLABLE);
 
-        prompt_ = text(column, big ? big : cp0_ui_font_px(big_px), kText);
+        prompt_ = text(column, big ? big : cp0_ui_font_px(big_px), th().text);
         lv_obj_set_width(prompt_, width);
         lv_label_set_long_mode(prompt_, LV_LABEL_LONG_MODE_DOTS);
-        hint_ = text(column, small ? small : cp0_ui_font_px(small_px), kGrey);
+        hint_ = text(column, small ? small : cp0_ui_font_px(small_px), th().text_muted);
         lv_obj_set_width(hint_, width);
         lv_label_set_long_mode(hint_, LV_LABEL_LONG_MODE_WRAP);
 
@@ -337,12 +336,12 @@ private:
         lv_obj_set_size(stage_, width, side_);
         guide_box_ = box(stage_, 0, 0, side_);
         guide_.line = lv_line_create(guide_box_);
-        style_line(guide_.line, kGuideInk, std::max(3, side_ / 30));
+        style_line(guide_.line, th().zone_guide_ink, std::max(3, side_ / 30));
         guide_.dot = plain(guide_box_);
         const int dot = std::max(8, side_ / 14);
         lv_obj_set_size(guide_.dot, dot, dot);
         lv_obj_set_style_radius(guide_.dot, LV_RADIUS_CIRCLE, 0);
-        lv_obj_set_style_bg_color(guide_.dot, lv_color_hex(CP0_UI_LIST_OK_RGB), 0);
+        lv_obj_set_style_bg_color(guide_.dot, lv_color_hex(th().ok), 0);
         lv_obj_set_style_bg_opa(guide_.dot, LV_OPA_COVER, 0);
         const int thumb = (side_ - l.gap) / 2;
         for (std::size_t k = 0; k < thumbs_.size(); ++k) {
@@ -350,8 +349,8 @@ private:
             const int y = static_cast<int>(k / 2) * (thumb + l.gap);
             thumbs_[k].box = box(stage_, x, y, thumb);
             thumbs_[k].shape.line = lv_line_create(thumbs_[k].box);
-            style_line(thumbs_[k].shape.line, kText, std::max(2, thumb / 30));
-            thumbs_[k].label = text(thumbs_[k].box, small ? small : cp0_ui_font_px(small_px), kGrey);
+            style_line(thumbs_[k].shape.line, th().text, std::max(2, thumb / 30));
+            thumbs_[k].label = text(thumbs_[k].box, small ? small : cp0_ui_font_px(small_px), th().text_muted);
             lv_obj_align(thumbs_[k].label, LV_ALIGN_TOP_LEFT, 4, 2);
         }
         thumb_side_ = thumb;
@@ -378,7 +377,7 @@ private:
         cell_ = std::max(36, (width - 7 * (l.gap / 2)) / 8);
         cell_font_ = body ? body : cp0_ui_font_px(l.value_px);
 
-        result_ = text(column, body ? body : cp0_ui_font_px(l.value_px), kText);
+        result_ = text(column, body ? body : cp0_ui_font_px(l.value_px), th().text);
         lv_obj_set_size(result_, width, result_h);
         lv_obj_set_style_pad_left(result_, l.gap / 2, 0);
         lv_obj_set_style_pad_top(result_, l.gap / 2, 0);
@@ -397,19 +396,19 @@ private:
             lv_obj_set_height(b, target);
             lv_obj_set_flex_grow(b, 1);
             lv_obj_set_style_radius(b, l.esc_radius, 0);
-            lv_obj_set_style_bg_color(b, lv_color_hex(kButton), 0);
+            lv_obj_set_style_bg_color(b, lv_color_hex(th().button), 0);
             lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-            lv_obj_set_style_bg_color(b, lv_color_hex(kButtonPressed), LV_STATE_PRESSED);
+            lv_obj_set_style_bg_color(b, lv_color_hex(th().accent_fill), LV_STATE_PRESSED);
             lv_obj_set_style_shadow_width(b, 0, 0);
             lv_obj_set_style_border_width(b, 0, 0);
             lv_obj_set_style_pad_hor(b, 2, 0);
-            lv_obj_set_style_border_color(b, lv_color_hex(kFocus), LV_STATE_FOCUS_KEY);
+            lv_obj_set_style_border_color(b, lv_color_hex(th().accent), LV_STATE_FOCUS_KEY);
             lv_obj_set_style_border_width(b, 2, LV_STATE_FOCUS_KEY);
             lv_obj_set_style_outline_width(b, 0, LV_STATE_FOCUS_KEY);
             lv_obj_set_user_data(b, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
             lv_obj_add_event_cb(b, button_cb, LV_EVENT_CLICKED, this);
             lv_obj_add_event_cb(b, button_cb, LV_EVENT_KEY, this);
-            button_label_[i] = text(b, button_font, kText);
+            button_label_[i] = text(b, button_font, th().text);
             lv_obj_center(button_label_[i]);
             buttons_[i] = b;
             if (group_) lv_group_add_obj(group_, b);
@@ -422,9 +421,9 @@ private:
         lv_obj_t *b = plain(parent);
         lv_obj_set_pos(b, x, y);
         lv_obj_set_size(b, side, side);
-        lv_obj_set_style_bg_color(b, lv_color_hex(kBoxBg), 0);
+        lv_obj_set_style_bg_color(b, lv_color_hex(th().zone_box), 0);
         lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-        lv_obj_set_style_border_color(b, lv_color_hex(kBoxBorder), 0);
+        lv_obj_set_style_border_color(b, lv_color_hex(th().zone_box_border), 0);
         lv_obj_set_style_border_width(b, 1, 0);
         lv_obj_set_style_radius(b, page_.layout().esc_radius, 0);
         return b;
@@ -541,7 +540,7 @@ private:
             lv_label_set_text(hint_, error_.empty() ? "Once more each glyph you trained, with your new templates"
                                                     : error_.c_str());
         }
-        lv_obj_set_style_text_color(hint_, lv_color_hex(error_.empty() ? kGrey : CP0_UI_LIST_BAD_RGB), 0);
+        lv_obj_set_style_text_color(hint_, lv_color_hex(error_.empty() ? th().text_muted : th().error), 0);
 
         /* the guide: the glyph's first variant (the chart's stroke), a dot where it starts */
         std::array<float, 2 * 256> xy{};
@@ -557,13 +556,14 @@ private:
             const bool have = a && k < static_cast<std::size_t>(attempts_) && !kept_[k].empty();
             if (have) t.shape.set(kept_[k].data(), static_cast<int>(kept_[k].size() / 2), thumb_side_, thumb_side_ / 8);
             else t.shape.set(nullptr, 0, thumb_side_, 0);
-            lv_obj_set_style_border_color(t.box, lv_color_hex(have ? verdict_rgb(a->verdict) : kBoxBorder), 0);
+            const uint32_t frame = have ? verdict_rgb(a->verdict) : th().zone_box_border;
+            lv_obj_set_style_border_color(t.box, lv_color_hex(frame), 0);
             lv_obj_set_style_border_width(t.box, have ? 2 : 1, 0);
             const std::string mark = !have ? std::string()
                                      : a->verdict == STROKES_TRAIN_REFUSED ? "~" + label_of_id(a->got)
                                                                            : label_of_id(a->got);
             lv_label_set_text(t.label, mark.c_str());
-            lv_obj_set_style_text_color(t.label, lv_color_hex(have ? verdict_rgb(a->verdict) : kGrey), 0);
+            lv_obj_set_style_text_color(t.label, lv_color_hex(have ? verdict_rgb(a->verdict) : th().text_muted), 0);
             if (training) lv_obj_remove_flag(t.box, LV_OBJ_FLAG_HIDDEN);
             else lv_obj_add_flag(t.box, LV_OBJ_FLAG_HIDDEN);
         }
@@ -588,8 +588,7 @@ private:
 
     static uint32_t mark_rgb(int mark)
     {
-        return mark == STROKES_TRAIN_HARD ? CP0_UI_LIST_WARN_RGB : mark == STROKES_TRAIN_TRAINED ? CP0_UI_LIST_OK_RGB
-                                                                                              : kBoxBorder;
+        return mark == STROKES_TRAIN_HARD ? th().warn : mark == STROKES_TRAIN_TRAINED ? th().ok : th().zone_box_border;
     }
 
     /* The glyph picker: a cell per glyph (the letters and digits, or the gestures and punctuation), its frame the mark:
@@ -604,7 +603,7 @@ private:
         lv_label_set_text(prompt_, picker_page_ ? "Pick a glyph: gestures, punctuation" : "Pick a glyph");
         lv_label_set_text(hint_, error_.empty() ? "Grey: not trained  -  green: trained  -  amber: hard (under 75 %)"
                                                 : error_.c_str());
-        lv_obj_set_style_text_color(hint_, lv_color_hex(error_.empty() ? kGrey : CP0_UI_LIST_BAD_RGB), 0);
+        lv_obj_set_style_text_color(hint_, lv_color_hex(error_.empty() ? th().text_muted : th().error), 0);
         for (int i = 0; i < strokes_train_count(session_); ++i) {
             const strokes_train_item *it = strokes_train_item_at(session_, i);
             if ((it->group == STROKES_TRAIN_OTHER) != (picker_page_ == 1)) continue;
@@ -614,19 +613,19 @@ private:
             if (lv_obj_get_group(b)) lv_group_remove_obj(b);
             lv_obj_set_size(b, cell_, cell_);
             lv_obj_set_style_radius(b, page_.layout().esc_radius, 0);
-            lv_obj_set_style_bg_color(b, lv_color_hex(kBoxBg), 0);
+            lv_obj_set_style_bg_color(b, lv_color_hex(th().zone_box), 0);
             lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-            lv_obj_set_style_bg_color(b, lv_color_hex(kButtonPressed), LV_STATE_PRESSED);
+            lv_obj_set_style_bg_color(b, lv_color_hex(th().accent_fill), LV_STATE_PRESSED);
             lv_obj_set_style_shadow_width(b, 0, 0);
             lv_obj_set_style_pad_all(b, 0, 0);
             lv_obj_set_style_border_color(b, lv_color_hex(mark_rgb(mark)), 0);
             lv_obj_set_style_border_width(b, mark == STROKES_TRAIN_UNTRAINED ? 1 : 2, 0);
-            lv_obj_set_style_outline_color(b, lv_color_hex(kFocus), LV_STATE_FOCUS_KEY);
+            lv_obj_set_style_outline_color(b, lv_color_hex(th().accent), LV_STATE_FOCUS_KEY);
             lv_obj_set_style_outline_width(b, 2, LV_STATE_FOCUS_KEY);
             lv_obj_set_user_data(b, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
             lv_obj_add_event_cb(b, cell_cb, LV_EVENT_CLICKED, this);
             lv_obj_add_event_cb(b, cell_cb, LV_EVENT_KEY, this);
-            lv_obj_t *label = text(b, cell_font_, mark == STROKES_TRAIN_UNTRAINED ? kText : mark_rgb(mark));
+            lv_obj_t *label = text(b, cell_font_, mark == STROKES_TRAIN_UNTRAINED ? th().text : mark_rgb(mark));
             lv_label_set_text(label, short_label(i).c_str());
             lv_obj_center(label);
             if (group_) lv_group_add_obj(group_, b);
@@ -671,7 +670,7 @@ private:
                           tot.retested, tot.retested ? 100 * tot.ok_after / tot.retested : 0);
             lv_label_set_text(hint_, buf);
         }
-        lv_obj_set_style_text_color(hint_, lv_color_hex(kText), 0);
+        lv_obj_set_style_text_color(hint_, lv_color_hex(th().text), 0);
         const cp0_ui_roller_page_t &l = page_.layout();
         const int width = l.roller_w - 2 * l.inset;
         lv_obj_add_flag(picker_, LV_OBJ_FLAG_HIDDEN);
@@ -690,7 +689,7 @@ private:
         std::stable_sort(order.begin(), order.end(),
                          [](const std::pair<int, int> &a, const std::pair<int, int> &b) { return a.first < b.first; });
         if (!order.empty()) {
-            lv_obj_t *head = text(summary_, summary_font_, kGrey);
+            lv_obj_t *head = text(summary_, summary_font_, th().text_muted);
             lv_label_set_text(head, "Improved least first:");
         }
         for (const auto &entry : order) {
@@ -699,26 +698,26 @@ private:
             strokes_train_item_stats(session_, i, &st);
             lv_obj_t *row = plain(summary_);
             lv_obj_set_size(row, width, LV_SIZE_CONTENT);
-            lv_obj_t *glyph = text(row, summary_font_, kText);
+            lv_obj_t *glyph = text(row, summary_font_, th().text);
             lv_label_set_text(glyph, label_of(i).c_str());
             lv_obj_align(glyph, LV_ALIGN_LEFT_MID, 0, 0);
             lv_obj_t *before = text(row, summary_font_,
-                                    st.ok_before == st.tried ? CP0_UI_LIST_OK_RGB
-                                    : st.ok_before == 0      ? CP0_UI_LIST_BAD_RGB
-                                                             : CP0_UI_LIST_WARN_RGB);
+                                    st.ok_before == st.tried ? th().ok
+                                    : st.ok_before == 0      ? th().error
+                                                             : th().warn);
             std::snprintf(buf, sizeof(buf), "before %d/%d", st.ok_before, st.tried);
             lv_label_set_text(before, buf);
             lv_obj_align(before, LV_ALIGN_LEFT_MID, width / 4, 0);
             lv_obj_t *after = text(row, summary_font_,
-                                   st.retested == 0              ? kGrey
-                                   : st.ok_after == st.retested ? CP0_UI_LIST_OK_RGB
-                                                                : CP0_UI_LIST_BAD_RGB);
+                                   st.retested == 0              ? th().text_muted
+                                   : st.ok_after == st.retested ? th().ok
+                                                                : th().error);
             if (st.retested) std::snprintf(buf, sizeof(buf), "after %d/%d", st.ok_after, st.retested);
             else std::snprintf(buf, sizeof(buf), "after -");
             lv_label_set_text(after, buf);
             lv_obj_align(after, LV_ALIGN_LEFT_MID, width * 3 / 5, 0);
             std::snprintf(buf, sizeof(buf), "+%d", st.added);
-            lv_obj_t *added = text(row, summary_font_, kGrey);
+            lv_obj_t *added = text(row, summary_font_, th().text_muted);
             lv_label_set_text(added, buf);
             lv_obj_align(added, LV_ALIGN_RIGHT_MID, 0, 0);
         }

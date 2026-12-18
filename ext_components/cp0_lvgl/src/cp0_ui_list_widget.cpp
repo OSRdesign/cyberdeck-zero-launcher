@@ -15,6 +15,7 @@
 #include "cp0_ui_widgets.hpp"
 
 #include "cp0_font_service.hpp"
+#include "cp0_ui_theme.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -119,7 +120,7 @@ CompactList::CompactList(lv_obj_t *parent, const cp0_ui_list_layout_t &layout, C
     lv_obj_set_style_pad_right(list_, layout_.scrollbar_pad, LV_PART_SCROLLBAR);
     lv_obj_set_style_pad_top(list_, layout_.scrollbar_pad, LV_PART_SCROLLBAR);
     lv_obj_set_style_pad_bottom(list_, layout_.scrollbar_pad, LV_PART_SCROLLBAR);
-    lv_obj_set_style_bg_color(list_, lv_color_hex(CP0_UI_LIST_SCROLLBAR_RGB), LV_PART_SCROLLBAR);
+    lv_obj_set_style_bg_color(list_, lv_color_hex(cp0_ui_theme()->scrollbar), LV_PART_SCROLLBAR);
     lv_obj_set_style_bg_opa(list_, LV_OPA_COVER, LV_PART_SCROLLBAR);
     lv_obj_set_style_radius(list_, LV_RADIUS_CIRCLE, LV_PART_SCROLLBAR);
     lv_obj_add_event_cb(list_, list_event_cb, LV_EVENT_ALL, this);
@@ -133,7 +134,7 @@ CompactList::CompactList(lv_obj_t *parent, const cp0_ui_list_layout_t &layout, C
     lv_obj_set_size(empty_, layout_.w, layout_.h);
     empty_label_ = lv_label_create(empty_);
     lv_label_set_long_mode(empty_label_, LV_LABEL_LONG_MODE_DOTS);
-    lv_obj_set_style_text_color(empty_label_, lv_color_hex(CP0_UI_LIST_SECTION_RGB), 0);
+    lv_obj_set_style_text_color(empty_label_, lv_color_hex(cp0_ui_theme()->text_muted), 0); /* CP0_UI_LIST_SECTION_RGB */
     if (const lv_font_t *font = list_font(layout_.text_px, false)) {
         lv_obj_set_style_text_font(empty_label_, font, 0);
         lv_obj_set_height(empty_label_, lv_font_get_line_height(font));
@@ -174,14 +175,15 @@ void CompactList::list_delete_cb(lv_event_t *event)
 void CompactList::build_row(int index)
 {
     Row &row = rows_[static_cast<size_t>(index)];
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     row.obj = lv_obj_create(list_);
     lv_obj_remove_style_all(row.obj);
     lv_obj_remove_flag(row.obj, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_width(row.obj, layout_.w);
-    lv_obj_set_style_bg_color(row.obj, lv_color_hex(CP0_UI_LIST_BAR_RGB), 0);
+    lv_obj_set_style_bg_color(row.obj, lv_color_hex(theme.selection), 0);     /* CP0_UI_LIST_BAR_RGB */
     lv_obj_set_style_bg_opa(row.obj, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_side(row.obj, LV_BORDER_SIDE_BOTTOM, 0);
-    lv_obj_set_style_border_color(row.obj, lv_color_hex(CP0_UI_LIST_SEPARATOR_RGB), 0);
+    lv_obj_set_style_border_color(row.obj, lv_color_hex(theme.selection), 0); /* CP0_UI_LIST_SEPARATOR_RGB */
     lv_obj_set_style_border_opa(row.obj, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(row.obj, 0, 0);
     lv_obj_set_user_data(row.obj, reinterpret_cast<void *>(static_cast<intptr_t>(index)));
@@ -210,7 +212,8 @@ void CompactList::style_kind(Row &row)
         lv_obj_set_style_bg_opa(row.obj, LV_OPA_TRANSP, 0);
     }
     lv_obj_set_style_text_font(row.label, label_font(row), 0);
-    lv_obj_set_style_text_color(row.label, lv_color_hex(section ? CP0_UI_LIST_SECTION_RGB : CP0_UI_LIST_TEXT_RGB), 0);
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
+    lv_obj_set_style_text_color(row.label, lv_color_hex(section ? theme.text_muted : theme.text), 0);
     lv_obj_set_style_text_letter_space(row.label, section ? 1 : 0, 0);
     lv_obj_set_style_text_font(row.value, list_font(layout_.value_px, false), 0);
     if (section) lv_obj_add_flag(row.value, LV_OBJ_FLAG_HIDDEN);
@@ -286,7 +289,7 @@ void CompactList::show_chevron(Row &row, bool shown)
         lv_label_set_long_mode(row.chevron, LV_LABEL_LONG_MODE_CLIP);
         lv_label_set_text(row.chevron, text);
         if (font) lv_obj_set_style_text_font(row.chevron, font, 0);
-        lv_obj_set_style_text_color(row.chevron, lv_color_hex(CP0_UI_LIST_CHEVRON_RGB), 0);
+        lv_obj_set_style_text_color(row.chevron, lv_color_hex(cp0_ui_theme()->text_muted), 0); /* CP0_UI_LIST_CHEVRON_RGB */
         lv_obj_set_style_text_align(row.chevron, LV_TEXT_ALIGN_RIGHT, 0);
         lv_obj_set_size(row.chevron, box_w, line_h);
         lv_obj_set_pos(row.chevron, layout_.w - layout_.inset - box_w,

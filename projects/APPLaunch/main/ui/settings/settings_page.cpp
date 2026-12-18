@@ -5,6 +5,7 @@
  */
 
 #include "settings_page.hpp"
+#include "settings_appearance_page.hpp"
 #include "settings_capabilities.hpp"
 #include "settings_capabilities_model.hpp"
 #include "settings_hw_profile.hpp"
@@ -22,6 +23,8 @@
 #include "settings_native_info_page.hpp"
 #include "settings_native_timezone_page.hpp"
 #include "settings_native_updates_page.hpp"
+
+#include "cp0_ui_theme.h"
 
 #include "cp0_backlight_profile.h"
 #include "cp0_lvgl_app.h"
@@ -707,6 +710,7 @@ SettingsNodeKind settings_node_kind(const NodeIter &node)
                                          settings_keyboard_choice_page_factory, settings_pointer_choice_page_factory,
                                          settings_ssh_indicator_choice_page_factory,
                                          settings_pda_mode_choice_page_factory, // its restart question: a host Dialog
+                                         settings_appearance_choice_page_factory, // the same restart question
                                          settings_idle_dim_choice_page_factory,
                                          settings_terminal_font_choice_page_factory,
                                          settings_panel_size_choice_page_factory,
@@ -788,6 +792,13 @@ void UISettingTreePage::create_page_detail()
                 mode_tree, screen,
                 hardware.brightness == settings_caps::RowShow::Row &&
                     cp0_backlight_profile_kind() != CP0_BACKLIGHT_KIND_GPIO_ONOFF);
+    }
+
+    // Theme (report 067): the launcher's colour theme, applied by a restart; native Settings only
+    if (settings_ui::native_selected()) {
+        NodeIter appearance =
+            mode_tree.append_child(root, SettingEntry{"Theme", settings_appearance_choice_page_factory});
+        settings_appearance::append_options(mode_tree, appearance);
     }
 
     // Speaker (the volume, 100 % to 0 %): our boards when they have a sound output (a non-HDMI card, a sound server's
@@ -989,7 +1000,7 @@ bool UISettingTreePage::native_display_now()
 UISettingTreePage::UISettingTreePage() : AppPage()
 {
     set_page_title("Settings");
-    lv_obj_set_style_bg_color(screen(), lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(screen(), lv_color_hex(cp0_ui_theme()->bg), LV_PART_MAIN); /* the screen ground */
     create_page_detail();
     if (native_display_now()) {
         build_native();

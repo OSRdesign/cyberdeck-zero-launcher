@@ -1,0 +1,33 @@
+# Settings > Theme (report 067 T5, launcher themes step 1): the root list with the Theme row right after
+# Screen, its choice page with the theme in force checked (Dark: nothing stored), and the restart question when another
+# theme is picked (Light); Cancel keeps Dark. Release build (APPLAUNCH_DEV 0), no board profile. Goldens at 640x480 and
+# 480x320.
+title settings appearance
+env APPLAUNCH_DEV 0
+apps Settings CLI SSH Calculator
+clock 20:30
+wifi 70
+bt on
+home
+launch Settings
+# Screen is selected as Settings opens; Theme is the next row
+key DOWN
+wait 300
+expect_text Theme
+shot appearance_root
+key ENTER
+wait 300
+expect_text Dark
+expect_text Light
+expect_text "High contrast"
+expect_text "Green terminal"
+shot appearance_choice
+key DOWN
+key ENTER
+wait 300
+expect_text "Restart the launcher?"
+shot appearance_dialog
+key ESC
+wait 300
+expect_text Dark
+shot appearance_choice_kept

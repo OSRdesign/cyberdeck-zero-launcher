@@ -67,11 +67,33 @@ void cp0_statusbar_read_state(cp0_statusbar_state_t *state);
 void cp0_statusbar_render(cp0_statusbar_t *bar, uint32_t *argb, int width, int stride_px,
                           int shift_left, int top, int backing_alpha, const cp0_statusbar_state_t *state);
 
-/* Same bar with every dimension (and the font) scaled to pct percent (25..100; 100 = cp0_statusbar_render
+/* Same bar (the default colours, cp0_statusbar_render_colored() below) with every dimension (and the font) scaled to pct percent (25..100; 100 = cp0_statusbar_render
  * exactly), for smaller panels such as the 480x320 one. `top` is in output pixels. */
 void cp0_statusbar_render_scaled(cp0_statusbar_t *bar, uint32_t *argb, int width, int stride_px,
                                  int shift_left, int top, int backing_alpha, const cp0_statusbar_state_t *state,
                                  int pct);
+
+/* The bar's colours, each 0xRRGGBB (launcher themes, report 067 T3). CP0_STATUSBAR_COLORS_DEFAULT / the values
+ * cp0_statusbar_colors_default() gives are the ones the bar always drew: cp0_statusbar_render() and
+ * cp0_statusbar_render_scaled() draw with them. Fill a struct from the defaults and change only what differs. */
+typedef struct {
+    uint32_t pill;         /* 0x8A5A2B the clock pill */
+    uint32_t glyph;        /* 0xFFFFFF the battery (discharging), the SSH glyph's blink phase */
+    uint32_t glyph_idle;   /* 0x5A5A5A the Bluetooth glyph, adapter on but nothing connected */
+    uint32_t connected;    /* 0x3B9DFF the Bluetooth glyph connected, the SSH glyph */
+    uint32_t bar_on;       /* 0x33CC33 a Wi-Fi bar lit, the battery while charging */
+    uint32_t bar_off;      /* 0x4D4D4D a Wi-Fi bar off */
+    uint32_t clock;        /* 0xFFFFFF the clock digits (drawn on the pill) */
+} cp0_statusbar_colors_t;
+
+#define CP0_STATUSBAR_COLORS_DEFAULT {0x8A5A2Bu, 0xFFFFFFu, 0x5A5A5Au, 0x3B9DFFu, 0x33CC33u, 0x4D4D4Du, 0xFFFFFFu}
+
+void cp0_statusbar_colors_default(cp0_statusbar_colors_t *colors);
+
+/* cp0_statusbar_render_scaled() with these colours; colors NULL = the defaults (then exactly cp0_statusbar_render_scaled). */
+void cp0_statusbar_render_colored(cp0_statusbar_t *bar, uint32_t *argb, int width, int stride_px,
+                                  int shift_left, int top, int backing_alpha, const cp0_statusbar_state_t *state,
+                                  int pct, const cp0_statusbar_colors_t *colors);
 
 #ifdef __cplusplus
 }

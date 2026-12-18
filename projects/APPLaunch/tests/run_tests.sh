@@ -68,6 +68,18 @@ ${CXX:-g++} -std=c++17 -Wall -Wextra -Werror \
     "$build_dir/cp0_ssh_watch.o" \
     -o "$build_dir/test_ssh_indicator_model"
 "$build_dir/test_ssh_indicator_model"
+# Report 067 T5: Settings > Theme's config value (absent or unknown = Dark), its ids and names against the theme
+# table (cp0_ui_theme.h)
+${CC:-cc} -std=c99 -Wall -Wextra -Werror -I"$test_root/../../../ext_components/cp0_lvgl/include" \
+    -c "$test_root/../../../ext_components/cp0_lvgl/src/cp0_ui_theme.c" -o "$build_dir/theme_mode_cp0_ui_theme.o"
+${CXX:-g++} -std=c++17 -Wall -Wextra -Werror \
+    -I"$test_root/../main/ui" \
+    -I"$test_root/../../../ext_components/cp0_lvgl/include" \
+    "$test_root/test_theme_mode_model.cpp" \
+    "$test_root/../main/ui/model/theme_mode_model.cpp" \
+    "$build_dir/theme_mode_cp0_ui_theme.o" \
+    -o "$build_dir/test_theme_mode_model"
+"$build_dir/test_theme_mode_model"
 # Report 035: requests from apps (launcher.sock: the protocol, the rate limits, the server against the real client) and
 # the facts of board.state on fake trees
 cp0_root="$test_root/../../../ext_components/cp0_lvgl"

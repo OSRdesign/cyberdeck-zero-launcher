@@ -1,0 +1,14 @@
+# Launcher themes step 1 (report 067 T6): the app switcher in the Light theme. Review only (contact sheets, no golden), the five
+# default sizes. Theme 1 is applied at boot as main.cpp does (scene command "theme").
+title theme Light: switcher
+review
+theme 1
+env APPLAUNCH_DEV 0
+apps "Serial Console=cli_100.png" "Mesh Hop=fixture:ip_panel_100.png" "RSS Reader=fixture:store_100.png" "System Monitor=fixture:game_100.png" Settings
+clock 20:30
+wifi 70
+bt on
+home
+switcher "Serial Console=front" "Mesh Hop=running" "System Monitor=nr"
+switcher select card0
+shot theme_light_switcher

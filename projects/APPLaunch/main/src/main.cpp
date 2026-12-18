@@ -9,6 +9,7 @@
 #include "ui/input_presence.hpp"
 #include "ui/app_requests.hpp"
 #include "ui/launcher_media_controls.h"
+#include "ui/launcher_theme.hpp"
 #include "ui/pda_mode.hpp"
 #include "ui/screen_prefs.hpp"
 #include "ui/settings/settings_session_model.hpp"
@@ -48,6 +49,9 @@ int main(void)
     };
     options.setup = []() {
         SLOGI("[BOOT] cp0_lvgl initialized");
+        // Settings > Theme (launcher_theme.hpp): the stored colour theme, before any screen is built (every widget
+        // reads it as it is created); a change restarts the launcher
+        launcher_theme::apply_at_start();
         launcher_ui::init();
         ui_screensaver_init();
         // The Wi-Fi, Bluetooth and battery values the home grid shows, published for the status strip of apps.
@@ -63,7 +67,7 @@ int main(void)
     };
     // Settings > System > Quit to desktop (desktop boards) ends the main loop: teardown, then exit status 0, and
     // applaunch-desktop.service gives the screen back to the desktop (settings_session_model.hpp). A change of PDA mode
-    // ends it the same way with exit status 76, on which both units start the launcher again.
+    // or of Theme ends it the same way with exit status 76, on which both units start the launcher again.
     launcher_session::set_wake(&cp0_lvgl_wake);
     options.should_quit = []() { return launcher_session::quit_requested(); };
     // Every keyboard (USB, Bluetooth) types in the launcher; its presence is published for apps. Before

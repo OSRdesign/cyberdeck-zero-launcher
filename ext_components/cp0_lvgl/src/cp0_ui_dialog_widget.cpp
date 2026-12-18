@@ -6,14 +6,15 @@
  * Objects: backdrop (the page's body area under the header, dimmed, takes the taps meant for the page) > box (title,
  * viewport > content column, buttons). The box follows the on-screen keyboard: on every inset change the layout is
  * computed again (buttons, padding, over the header, body height) and the field being edited is scrolled into view.
- * Colours from the shell's palette: the keyboard's key grey and line, the toolbar keys, the keyboard's Enter blue for
- * the primary button.
+ * Colours from the active theme (cp0_ui_theme.h): the keyboard's key grey (surface) and line (line_soft), the toolbar
+ * keys (button, accent pressed), the keyboard's Enter blue (primary, primary_pressed) for the primary button.
  */
 
 #include "cp0_ui_widgets.hpp"
 
 #include "cp0_font_service.hpp"
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 
 #include <algorithm>
 #include <utility>
@@ -21,18 +22,6 @@
 namespace cp0 {
 namespace ui {
 namespace {
-
-constexpr uint32_t kBox = CP0_UI_OSK_KEY_RGB;        /* #1C1C1C */
-constexpr uint32_t kBorder = CP0_UI_OSK_BORDER_RGB;  /* #333333 */
-constexpr uint32_t kTitle = 0xFFFFFF;
-constexpr uint32_t kText = 0xE0E0E0;
-constexpr uint32_t kMessage = 0x66CC88;              /* the page status line's colours */
-constexpr uint32_t kMessageError = 0xFF6666;
-constexpr uint32_t kButton = 0x2A2A2A;               /* the toolbar keys ... */
-constexpr uint32_t kButtonPressed = 0x2D9CDB;        /* ... and their pressed colour */
-constexpr uint32_t kPrimary = CP0_UI_OSK_ENTER_RGB;  /* the keyboard's Enter */
-constexpr uint32_t kPrimaryPressed = CP0_UI_OSK_ENTER_PRESSED_RGB;
-constexpr uint32_t kDestructive = 0xFF8A8E;          /* a Destructive button's label (multitasking P-d) */
 
 const lv_font_t *text_font(int px, bool bold)
 {
@@ -83,10 +72,11 @@ Dialog::Dialog(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, DialogSpec 
     lv_obj_remove_flag(backdrop_, LV_OBJ_FLAG_CLICKABLE); /* the header's Esc stays tappable (= Cancel) */
     lv_obj_add_event_cb(backdrop_, backdrop_delete_cb, LV_EVENT_DELETE, this);
     // the dimmed part: the body under the header; it swallows the taps meant for the page under it
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     lv_obj_t *shade = plain(backdrop_);
     lv_obj_set_pos(shade, 0, layout_.header_h);
     lv_obj_set_size(shade, layout_.w, std::max(0, layout_.h - layout_.header_h));
-    lv_obj_set_style_bg_color(shade, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_color(shade, lv_color_hex(theme.bg), 0);
     lv_obj_set_style_bg_opa(shade, LV_OPA_70, 0);
     lv_obj_add_flag(shade, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(shade, LV_OBJ_FLAG_CLICK_FOCUSABLE);
@@ -97,9 +87,9 @@ Dialog::Dialog(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, DialogSpec 
     lv_obj_remove_flag(box_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(box_, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(box_, LV_OBJ_FLAG_CLICK_FOCUSABLE);
-    lv_obj_set_style_bg_color(box_, lv_color_hex(kBox), 0);
+    lv_obj_set_style_bg_color(box_, lv_color_hex(theme.surface), 0); /* CP0_UI_OSK_KEY_RGB */
     lv_obj_set_style_bg_opa(box_, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(box_, lv_color_hex(kBorder), 0);
+    lv_obj_set_style_border_color(box_, lv_color_hex(theme.line_soft), 0); /* CP0_UI_OSK_BORDER_RGB */
     lv_obj_set_style_border_width(box_, 1, 0);
     lv_obj_set_style_border_opa(box_, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(box_, geometry_.radius, 0);
@@ -109,7 +99,7 @@ Dialog::Dialog(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, DialogSpec 
     lv_label_set_long_mode(title_, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_remove_flag(title_, LV_OBJ_FLAG_SCROLLABLE); /* dots: not scrollable (Page's caption, cp0_ui_page.cpp) */
     lv_obj_set_style_text_font(title_, text_font(geometry_.title_px, true), 0);
-    lv_obj_set_style_text_color(title_, lv_color_hex(kTitle), 0);
+    lv_obj_set_style_text_color(title_, lv_color_hex(theme.text), 0);
     lv_label_set_text(title_, spec_.title.c_str());
 
     viewport_ = lv_obj_create(box_);
@@ -147,9 +137,9 @@ Dialog::Dialog(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, DialogSpec 
         if (lv_obj_get_group(button)) lv_group_remove_obj(button); /* touch only: Enter / Esc are the keyboard's */
         lv_obj_remove_flag(button, LV_OBJ_FLAG_CLICK_FOCUSABLE);
         lv_obj_set_style_radius(button, layout_.esc_radius, 0);
-        lv_obj_set_style_bg_color(button, lv_color_hex(primary ? kPrimary : kButton), 0);
+        lv_obj_set_style_bg_color(button, lv_color_hex(primary ? theme.primary : theme.button), 0);
         lv_obj_set_style_bg_opa(button, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(button, lv_color_hex(primary ? kPrimaryPressed : kButtonPressed), LV_STATE_PRESSED);
+        lv_obj_set_style_bg_color(button, lv_color_hex(primary ? theme.primary_pressed : theme.accent_fill), LV_STATE_PRESSED);
         lv_obj_set_style_shadow_width(button, 0, 0);
         lv_obj_set_style_border_width(button, 0, 0);
         lv_obj_set_style_bg_opa(button, LV_OPA_40, LV_STATE_DISABLED); /* set_button_enabled(): the label follows */
@@ -159,7 +149,9 @@ Dialog::Dialog(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, DialogSpec 
         lv_obj_t *label = lv_label_create(button);
         lv_label_set_text(label, spec.text.c_str());
         lv_obj_set_style_text_font(label, text_font(geometry_.button_px, primary), 0);
-        lv_obj_set_style_text_color(label, lv_color_hex(spec.role == ButtonRole::Destructive ? kDestructive : 0xFFFFFF), 0);
+        /* a Destructive button's label: destructive (multitasking P-d) */
+        lv_obj_set_style_text_color(
+            label, lv_color_hex(spec.role == ButtonRole::Destructive ? theme.destructive : theme.text), 0);
         lv_obj_center(label);
         buttons_.push_back(button);
     }
@@ -207,7 +199,7 @@ lv_obj_t *Dialog::add_text(const std::string &text)
     lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_width(label, geometry_.content_w);
     lv_obj_set_style_text_font(label, text_font(geometry_.text_px, false), 0);
-    lv_obj_set_style_text_color(label, lv_color_hex(kText), 0);
+    lv_obj_set_style_text_color(label, lv_color_hex(cp0_ui_theme()->text_body), 0);
     lv_label_set_text(label, text.c_str());
     if (message_) lv_obj_move_to_index(message_, -1); /* the status line stays last */
     return label;
@@ -225,7 +217,8 @@ void Dialog::set_message(const std::string &text, bool error)
     if (!message_) return;
     if (message_ != lv_obj_get_child(content_, -1)) lv_obj_move_to_index(message_, -1);
     lv_label_set_text(message_, text.c_str());
-    lv_obj_set_style_text_color(message_, lv_color_hex(error ? kMessageError : kMessage), 0);
+    /* the page status line's colours */
+    lv_obj_set_style_text_color(message_, lv_color_hex(error ? cp0_ui_theme()->error : cp0_ui_theme()->ok), 0);
     if (viewport_) {
         lv_obj_update_layout(viewport_);
         keep_in_view(); /* the message shows even when the body scrolls */

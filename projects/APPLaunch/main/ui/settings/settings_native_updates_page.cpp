@@ -26,6 +26,7 @@
 #include "sample_log.h"
 #include "cp0_font_service.hpp"
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 #include "cp0_ui_widgets.hpp"
 #include "settings_fonts.hpp"
 
@@ -48,13 +49,11 @@ constexpr uint32_t kPollMs = 200;      /* the Apps page's poll of its workers */
 constexpr int kRefreshPolls = 25;      /* "Last checked" follows the clock: every 5 s */
 constexpr int kHelperPolls = 5;        /* the helper's status file: read every second */
 constexpr std::size_t kLogBytes = 12 * 1024; /* Show log: the end of the helper's log */
-constexpr int kUpdateRgb = 0xF0B400;   /* the Apps page's tokens: amber "update offered" ... */
-constexpr int kMutedRgb = 0x8A929B;    /* ... and its grey */
+/* Colours: the active theme (cp0_ui_theme.h): the Apps page's tokens, warn (amber "update offered") and text_note
+ * (its grey); the progress bar in the home grid's hold bar colours, line (the track, the tiles' border) and accent. */
 /* The progress bar (P2): 2.5 mm high at the panel's density (at least 6 px), the home grid's hold bar colours */
 constexpr int kBarMmX10 = 25;
 constexpr int kBarFloorPx = 6;
-constexpr uint32_t kBarTrackRgb = 0x3A3A3A; /* native_ui.cpp: the hold bar's track (the tiles' border) ... */
-constexpr uint32_t kBarFillRgb = 0x2D9CDB;  /* ... and its fill (the accent) */
 
 enum RowId : std::intptr_t {
     kLauncher = 1, kCheckNow, kLastChecked, kWhatsNew, kDevInfo, kCheckAgain,
@@ -1017,9 +1016,9 @@ private:
         lv_bar_set_value(bar_, 0, LV_ANIM_OFF);
         lv_obj_set_style_radius(bar_, LV_RADIUS_CIRCLE, LV_PART_MAIN);
         lv_obj_set_style_radius(bar_, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
-        lv_obj_set_style_bg_color(bar_, lv_color_hex(kBarTrackRgb), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(bar_, lv_color_hex(cp0_ui_theme()->line), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(bar_, LV_OPA_COVER, LV_PART_MAIN);
-        lv_obj_set_style_bg_color(bar_, lv_color_hex(kBarFillRgb), LV_PART_INDICATOR);
+        lv_obj_set_style_bg_color(bar_, lv_color_hex(cp0_ui_theme()->accent), LV_PART_INDICATOR);
         lv_obj_set_style_bg_opa(bar_, LV_OPA_COVER, LV_PART_INDICATOR);
         lv_obj_set_style_anim_duration(bar_, 0, LV_PART_MAIN); /* values jump: no time-dependent pixels */
         lv_obj_add_flag(bar_, LV_OBJ_FLAG_HIDDEN);
@@ -1715,8 +1714,8 @@ std::string settings_updates_row_value(int &value_rgb)
     const Snapshot snap = Checker::instance().snapshot();
     const RowValue value = root_value(snap.state, snap.build);
     switch (value.tone) {
-    case Tone::Update: value_rgb = kUpdateRgb; break;
-    case Tone::Muted: value_rgb = kMutedRgb; break;
+    case Tone::Update: value_rgb = static_cast<int>(cp0_ui_theme()->warn); break;
+    case Tone::Muted: value_rgb = static_cast<int>(cp0_ui_theme()->text_note); break;
     case Tone::Normal: value_rgb = -1; break; /* the roller's green */
     }
     return value.text;

@@ -12,6 +12,7 @@
 
 #include "cp0_font_service.hpp"
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -21,14 +22,10 @@ namespace cp0 {
 namespace ui {
 namespace {
 
-constexpr uint32_t kText = 0xFFFFFF;
-constexpr uint32_t kValue = 0x00CC66;  /* the green of today's Settings hints ("ok:enter") */
-constexpr uint32_t kCheck = 0x2D9CDB;  /* the home grid's selection blue */
-constexpr uint32_t kTrack = 0x3A3A3A;
-constexpr uint32_t kKnob = 0xFFFFFF;
-constexpr uint32_t kBarOn = 0x33CC33;  /* the status bar's Wi-Fi bars (cp0_statusbar.c BAR_ON / BAR_OFF) */
-constexpr uint32_t kBarOff = 0x4D4D4D;
-constexpr uint32_t kLock = 0x9A9A9A;   /* the text fields' label grey */
+/* Colours: the active theme (cp0_ui_theme.h), read when a row is built or filled: text (labels), value (the green of
+ * today's Settings hints, "ok:enter"), accent (check, switch / slider / spinner fill: the home grid's selection blue),
+ * line (tracks), knob, signal_on / signal_off (the status bar's Wi-Fi bars, cp0_statusbar.c BAR_ON / BAR_OFF),
+ * text_muted (lock, note, Nav chevron: the text fields' label grey), selection (the bar), chevron (the scroll chevrons). */
 
 /* The status bar's Wi-Fi icon (cp0_statusbar.c): four bars 8 px wide on a 12 px pitch, 9 / 15 / 21 / 28 px high in a
  * 30 px block, radius 3; here scaled so the block is as high as the row's value text. */
@@ -135,7 +132,7 @@ lv_obj_t *make_chevron(lv_obj_t *row, const cp0_ui_roller_page_t &l)
     lv_label_set_long_mode(chevron, LV_LABEL_LONG_MODE_CLIP);
     lv_label_set_text(chevron, text);
     if (font) lv_obj_set_style_text_font(chevron, font, 0);
-    lv_obj_set_style_text_color(chevron, lv_color_hex(CP0_UI_LIST_CHEVRON_RGB), 0);
+    lv_obj_set_style_text_color(chevron, lv_color_hex(cp0_ui_theme()->text_muted), 0); /* CP0_UI_LIST_CHEVRON_RGB */
     lv_obj_set_style_text_align(chevron, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_size(chevron, box_w, line_h);
     lv_obj_set_pos(chevron, l.roller_w - l.inset - box_w, cp0_ui_list_chevron_y(l.row_h, ink_top, ink_h));
@@ -155,7 +152,7 @@ Roller::Roller(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, RollerEvent
     bar_ = plain(body_);
     lv_obj_set_size(bar_, layout_.roller_w, layout_.row_h);
     lv_obj_set_pos(bar_, 0, layout_.edge_pad);
-    lv_obj_set_style_bg_color(bar_, lv_color_hex(CP0_UI_ROLLER_BAR_RGB), 0);
+    lv_obj_set_style_bg_color(bar_, lv_color_hex(cp0_ui_theme()->selection), 0); /* CP0_UI_ROLLER_BAR_RGB */
     lv_obj_set_style_bg_opa(bar_, LV_OPA_COVER, 0);
 
     list_ = lv_obj_create(body_);
@@ -192,7 +189,7 @@ Roller::Roller(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, RollerEvent
     for (lv_obj_t *arrow : {up_, down_}) {
         lv_obj_set_size(arrow, box_w, box_h);
         lv_obj_set_style_line_width(arrow, stroke, 0);
-        lv_obj_set_style_line_color(arrow, lv_color_hex(CP0_UI_ROLLER_CHEVRON_RGB), 0);
+        lv_obj_set_style_line_color(arrow, lv_color_hex(cp0_ui_theme()->chevron), 0); /* CP0_UI_ROLLER_CHEVRON_RGB */
         lv_obj_set_style_line_rounded(arrow, true, 0);
         lv_obj_remove_flag(arrow, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_flag(arrow, LV_OBJ_FLAG_HIDDEN);
@@ -245,6 +242,7 @@ void Roller::set_rows(const std::vector<RowSpec> &rows, int selected, bool wrap)
 void Roller::build_row(int index)
 {
     Row &row = rows_[static_cast<size_t>(index)];
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     row.obj = lv_obj_create(list_);
     lv_obj_remove_style_all(row.obj);
     lv_obj_set_size(row.obj, layout_.roller_w, layout_.row_h);
@@ -256,19 +254,19 @@ void Roller::build_row(int index)
     row.label = lv_label_create(row.obj);
     lv_label_set_long_mode(row.label, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_remove_flag(row.label, LV_OBJ_FLAG_SCROLLABLE); /* dots: not scrollable (Page's caption, cp0_ui_page.cpp) */
-    lv_obj_set_style_text_color(row.label, lv_color_hex(kText), 0);
+    lv_obj_set_style_text_color(row.label, lv_color_hex(theme.text), 0);
 
     switch (row.spec.kind) {
     case RowKind::Nav:
         row.value = lv_label_create(row.obj);
-        lv_obj_set_style_text_color(row.value, lv_color_hex(kValue), 0);
+        lv_obj_set_style_text_color(row.value, lv_color_hex(theme.value), 0);
         break;
     case RowKind::Choice:
         row.value = lv_label_create(row.obj);
         lv_label_set_text(row.value, LV_SYMBOL_OK);
-        lv_obj_set_style_text_color(row.value, lv_color_hex(kCheck), 0);
+        lv_obj_set_style_text_color(row.value, lv_color_hex(theme.accent), 0);
         row.note = lv_label_create(row.obj); /* the optional grey note (RowSpec::value); hidden while empty */
-        lv_obj_set_style_text_color(row.note, lv_color_hex(kLock), 0);
+        lv_obj_set_style_text_color(row.note, lv_color_hex(theme.text_muted), 0);
         lv_obj_remove_flag(row.note, LV_OBJ_FLAG_SCROLLABLE); /* dots: not scrollable (see row.label) */
         break;
     case RowKind::Toggle:
@@ -276,26 +274,26 @@ void Roller::build_row(int index)
         leave_group(row.control);
         lv_obj_remove_flag(row.control, LV_OBJ_FLAG_CLICKABLE); /* a tap acts on the row, like Enter */
         lv_obj_set_size(row.control, switch_w(layout_), switch_h(layout_));
-        lv_obj_set_style_bg_color(row.control, lv_color_hex(kTrack), LV_PART_MAIN);
-        lv_obj_set_style_bg_color(row.control, lv_color_hex(kCheck), static_cast<lv_style_selector_t>(LV_PART_INDICATOR) | LV_STATE_CHECKED);
-        lv_obj_set_style_bg_color(row.control, lv_color_hex(kKnob), LV_PART_KNOB);
+        lv_obj_set_style_bg_color(row.control, lv_color_hex(theme.line), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(row.control, lv_color_hex(theme.accent), static_cast<lv_style_selector_t>(LV_PART_INDICATOR) | LV_STATE_CHECKED);
+        lv_obj_set_style_bg_color(row.control, lv_color_hex(theme.knob), LV_PART_KNOB);
         break;
     case RowKind::Slider:
         row.control = lv_slider_create(row.obj);
         leave_group(row.control);
         lv_obj_set_size(row.control, slider_w(layout_), slider_h(layout_));
-        lv_obj_set_style_bg_color(row.control, lv_color_hex(kTrack), LV_PART_MAIN);
-        lv_obj_set_style_bg_color(row.control, lv_color_hex(kCheck), LV_PART_INDICATOR);
-        lv_obj_set_style_bg_color(row.control, lv_color_hex(kKnob), LV_PART_KNOB);
+        lv_obj_set_style_bg_color(row.control, lv_color_hex(theme.line), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(row.control, lv_color_hex(theme.accent), LV_PART_INDICATOR);
+        lv_obj_set_style_bg_color(row.control, lv_color_hex(theme.knob), LV_PART_KNOB);
         lv_obj_set_style_pad_all(row.control, std::max(4, layout_.text_px / 4), LV_PART_KNOB);
         lv_obj_add_event_cb(row.control, slider_event_cb, LV_EVENT_ALL, this);
         lv_obj_set_user_data(row.control, reinterpret_cast<void *>(static_cast<intptr_t>(index)));
         row.value = lv_label_create(row.obj);
-        lv_obj_set_style_text_color(row.value, lv_color_hex(kValue), 0);
+        lv_obj_set_style_text_color(row.value, lv_color_hex(theme.value), 0);
         break;
     case RowKind::Info:
         row.value = lv_label_create(row.obj);
-        lv_obj_set_style_text_color(row.value, lv_color_hex(kValue), 0);
+        lv_obj_set_style_text_color(row.value, lv_color_hex(theme.value), 0);
         lv_obj_set_style_text_align(row.value, LV_TEXT_ALIGN_RIGHT, 0);
         lv_label_set_long_mode(row.value, LV_LABEL_LONG_MODE_DOTS);
         lv_obj_remove_flag(row.value, LV_OBJ_FLAG_SCROLLABLE); /* dots: not scrollable (see row.label) */
@@ -303,23 +301,23 @@ void Roller::build_row(int index)
     case RowKind::Network: {
         const NetworkGlyphs g = network_glyphs(layout_);
         row.value = lv_label_create(row.obj);
-        lv_obj_set_style_text_color(row.value, lv_color_hex(kValue), 0);
+        lv_obj_set_style_text_color(row.value, lv_color_hex(theme.value), 0);
         row.check = lv_label_create(row.obj);
         lv_label_set_text(row.check, LV_SYMBOL_OK);
-        lv_obj_set_style_text_color(row.check, lv_color_hex(kCheck), 0);
+        lv_obj_set_style_text_color(row.check, lv_color_hex(theme.accent), 0);
         // the lock: a shackle (a rounded outline) over a solid body
         row.lock = plain(row.obj);
         lv_obj_set_size(row.lock, g.lock_w, g.lock_h);
         lv_obj_t *shackle = plain(row.lock);
         lv_obj_set_size(shackle, g.lock_w * 2 / 3, g.lock_h * 2 / 3);
         lv_obj_set_style_border_width(shackle, std::max(2, g.lock_w / 6), 0);
-        lv_obj_set_style_border_color(shackle, lv_color_hex(kLock), 0);
+        lv_obj_set_style_border_color(shackle, lv_color_hex(theme.text_muted), 0);
         lv_obj_set_style_border_opa(shackle, LV_OPA_COVER, 0);
         lv_obj_set_style_radius(shackle, LV_RADIUS_CIRCLE, 0);
         lv_obj_align(shackle, LV_ALIGN_TOP_MID, 0, 0);
         lv_obj_t *body = plain(row.lock);
         lv_obj_set_size(body, g.lock_w, g.lock_h * 11 / 20);
-        lv_obj_set_style_bg_color(body, lv_color_hex(kLock), 0);
+        lv_obj_set_style_bg_color(body, lv_color_hex(theme.text_muted), 0);
         lv_obj_set_style_bg_opa(body, LV_OPA_COVER, 0);
         lv_obj_set_style_radius(body, std::max(1, g.lock_w / 6), 0);
         lv_obj_align(body, LV_ALIGN_BOTTOM_MID, 0, 0);
@@ -339,8 +337,8 @@ void Roller::build_row(int index)
         lv_obj_set_size(row.control, size, size);
         lv_obj_set_style_arc_width(row.control, std::max(2, size / 7), LV_PART_MAIN);
         lv_obj_set_style_arc_width(row.control, std::max(2, size / 7), LV_PART_INDICATOR);
-        lv_obj_set_style_arc_color(row.control, lv_color_hex(kTrack), LV_PART_MAIN);
-        lv_obj_set_style_arc_color(row.control, lv_color_hex(kCheck), LV_PART_INDICATOR);
+        lv_obj_set_style_arc_color(row.control, lv_color_hex(theme.line), LV_PART_MAIN);
+        lv_obj_set_style_arc_color(row.control, lv_color_hex(theme.accent), LV_PART_INDICATOR);
         break;
     }
     }
@@ -354,7 +352,8 @@ void Roller::fill_row(Row &row)
     case RowKind::Nav:
         lv_label_set_text(row.value, row.spec.value.c_str());
         lv_obj_set_style_text_color(
-            row.value, lv_color_hex(row.spec.value_rgb >= 0 ? static_cast<uint32_t>(row.spec.value_rgb) : kValue), 0);
+            row.value,
+            lv_color_hex(row.spec.value_rgb >= 0 ? static_cast<uint32_t>(row.spec.value_rgb) : cp0_ui_theme()->value), 0);
         if (row.spec.chevron && !row.chevron) row.chevron = make_chevron(row.obj, layout_);
         if (row.chevron) {
             if (row.spec.chevron) lv_obj_remove_flag(row.chevron, LV_OBJ_FLAG_HIDDEN);
@@ -372,8 +371,9 @@ void Roller::fill_row(Row &row)
         else lv_obj_add_flag(row.check, LV_OBJ_FLAG_HIDDEN);
         if (row.spec.secured) lv_obj_remove_flag(row.lock, LV_OBJ_FLAG_HIDDEN);
         else lv_obj_add_flag(row.lock, LV_OBJ_FLAG_HIDDEN);
+        const cp0_ui_theme_t &theme = *cp0_ui_theme();
         for (int i = 0; i < 4; ++i)
-            lv_obj_set_style_bg_color(row.bars[i], lv_color_hex(i < row.spec.bars ? kBarOn : kBarOff), 0);
+            lv_obj_set_style_bg_color(row.bars[i], lv_color_hex(i < row.spec.bars ? theme.signal_on : theme.signal_off), 0);
         break;
     }
     case RowKind::Busy:

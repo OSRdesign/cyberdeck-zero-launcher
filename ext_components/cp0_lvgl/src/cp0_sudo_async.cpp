@@ -16,6 +16,7 @@
 #include "cp0_sudo_prompt_key_policy.hpp"
 #include "cp0_sudo_prompt_ui.hpp"
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 #include "cp0_dispatch_testable.hpp"
 #include "cp0_pointer_lifecycle.hpp"
 #include "cp0_signal_registration.hpp"
@@ -285,6 +286,7 @@ void update_password_label()
 /* The fixed 240x116 box of the compat window and the SDL build (drawn exactly as before task 014 P3d). */
 bool create_legacy_prompt(lv_obj_t *layer)
 {
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     g_overlay = lv_obj_create(layer);
     if (!g_overlay) {
         return false;
@@ -292,7 +294,7 @@ bool create_legacy_prompt(lv_obj_t *layer)
     lv_obj_add_event_cb(g_overlay, prompt_object_delete_cb, LV_EVENT_DELETE, nullptr);
     lv_obj_remove_style_all(g_overlay);
     lv_obj_set_size(g_overlay, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_style_bg_color(g_overlay, lv_color_hex(0), 0);
+    lv_obj_set_style_bg_color(g_overlay, lv_color_hex(theme.bg), 0);
     lv_obj_set_style_bg_opa(g_overlay, LV_OPA_70, 0);
     lv_obj_clear_flag(g_overlay, LV_OBJ_FLAG_SCROLLABLE);
     g_box = lv_obj_create(layer);
@@ -303,9 +305,9 @@ bool create_legacy_prompt(lv_obj_t *layer)
     lv_obj_remove_style_all(g_box);
     lv_obj_set_size(g_box, 240, 116);
     lv_obj_align(g_box, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_set_style_bg_color(g_box, lv_color_hex(0x1A1A2E), 0);
+    lv_obj_set_style_bg_color(g_box, lv_color_hex(theme.sudo_bg), 0);
     lv_obj_set_style_bg_opa(g_box, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(g_box, lv_color_hex(0x4A9EFF), 0);
+    lv_obj_set_style_border_color(g_box, lv_color_hex(theme.sudo_accent), 0);
     lv_obj_set_style_border_width(g_box, 1, 0);
     lv_obj_set_style_radius(g_box, 6, 0);
     lv_obj_set_style_pad_all(g_box, 0, 0);
@@ -316,7 +318,7 @@ bool create_legacy_prompt(lv_obj_t *layer)
     }
     lv_label_set_text(title, "Sudo Password");
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 14);
-    lv_obj_set_style_text_color(title, lv_color_hex(0x4A9EFF), 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(theme.sudo_accent), 0);
     lv_obj_set_style_text_font(title, &lv_font_montserrat_14, 0);
     g_password_label = lv_label_create(g_box);
     if (!g_password_label) {
@@ -325,7 +327,7 @@ bool create_legacy_prompt(lv_obj_t *layer)
     lv_obj_add_event_cb(g_password_label, prompt_object_delete_cb, LV_EVENT_DELETE, nullptr);
     lv_obj_set_width(g_password_label, 200);
     lv_obj_set_style_text_align(g_password_label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_text_color(g_password_label, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_text_color(g_password_label, lv_color_hex(theme.text), 0);
     lv_obj_set_style_text_font(g_password_label, &lv_font_montserrat_14, 0);
     lv_obj_align(g_password_label, LV_ALIGN_CENTER, 0, -1);
     update_password_label();
@@ -337,7 +339,7 @@ bool create_legacy_prompt(lv_obj_t *layer)
     lv_label_set_text(g_hint_label, "Enter:OK  ESC:Cancel");
     lv_obj_set_width(g_hint_label, 220);
     lv_obj_set_style_text_align(g_hint_label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_text_color(g_hint_label, lv_color_hex(0x808090), 0);
+    lv_obj_set_style_text_color(g_hint_label, lv_color_hex(theme.sudo_hint), 0);
     lv_obj_set_style_text_font(g_hint_label, &lv_font_montserrat_10, 0);
     lv_obj_align(g_hint_label, LV_ALIGN_BOTTOM_MID, 0, -12);
     return true;
@@ -426,7 +428,7 @@ void show_auth_error(const std::shared_ptr<Request> &request)
     if (g_prompt_ui) g_prompt_ui->show_error(text);
     if (g_hint_label) {
         lv_label_set_text(g_hint_label, text.c_str());
-        lv_obj_set_style_text_color(g_hint_label, lv_color_hex(0xFF5555), 0);
+        lv_obj_set_style_text_color(g_hint_label, lv_color_hex(cp0_ui_theme()->sudo_error), 0);
     }
     secure_clear(g_password);
     update_password_label();

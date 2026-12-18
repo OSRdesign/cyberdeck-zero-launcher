@@ -10,14 +10,14 @@
 
 #include "cp0_ui_metrics_lvgl.h"
 #include "cp0_ui_overlay.h"
+#include "cp0_ui_theme.h"
 
 #include <cstring>
 
 namespace {
 
 constexpr uint32_t kShowDurationMs = 1500;
-constexpr uint32_t kBackgroundColor = 0x1F3A5F;
-constexpr uint32_t kTextColor = 0xFFFFFF;
+// Colours: the active theme (cp0_ui_theme.h), read when the toast is created: toast_bg, text.
 
 // The size comes from cp0_ui_overlay.h (task 014 P4): a display at most 320 px wide (the compat window, stock
 // stock, SDL) keeps today's 280x22 / 38 toast (the 320x480 native portrait display does not: it gets a computed one); the native display gets the pinned DECK / COMPACT table (the
@@ -54,7 +54,7 @@ bool LauncherToast::ensure_created() noexcept
     lv_obj_remove_style_all(container_);
     lv_obj_set_size(container_, spec.w, spec.h);
     lv_obj_align(container_, LV_ALIGN_TOP_MID, 0, spec.top);
-    lv_obj_set_style_bg_color(container_, lv_color_hex(kBackgroundColor), 0);
+    lv_obj_set_style_bg_color(container_, lv_color_hex(cp0_ui_theme()->toast_bg), 0);
     lv_obj_set_style_bg_opa(container_, LV_OPA_80, 0);
     lv_obj_set_style_radius(container_, spec.radius, 0);
     lv_obj_set_style_border_width(container_, 0, 0);
@@ -70,7 +70,7 @@ bool LauncherToast::ensure_created() noexcept
         return false;
     }
     lv_obj_add_event_cb(label_, label_delete_cb, LV_EVENT_DELETE, this);
-    lv_obj_set_style_text_color(label_, lv_color_hex(kTextColor), 0);
+    lv_obj_set_style_text_color(label_, lv_color_hex(cp0_ui_theme()->text), 0);
     lv_obj_set_style_text_font(
         label_, launcher_fonts().get("AlibabaPuHuiTi-3-55-Regular.ttf", spec.font_px,
                                     LV_FREETYPE_FONT_STYLE_BOLD), 0);

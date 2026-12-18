@@ -10,13 +10,12 @@
 
 #include "cp0_ui_metrics_lvgl.h"
 #include "cp0_ui_overlay.h"
+#include "cp0_ui_theme.h"
 
 namespace {
 
-constexpr uint32_t kBackgroundColor = 0x20242C;
-constexpr uint32_t kBarBackgroundColor = 0x555C66;
-constexpr uint32_t kAccentColor = 0xF2C94C;
-constexpr uint32_t kTextColor = 0xFFFFFF;
+// Colours: the active theme (cp0_ui_theme.h), read when the OSD is created: osd_bg, osd_border, osd_bar_track,
+// osd_accent (the icon and the bar's fill), text.
 
 // The OSD's boxes come from cp0_ui_overlay.h (task 014 P4): today's numbers on a display at most 320 px wide, the
 // pinned DECK / COMPACT scale (x2, x1.5) or the body font's scale on the native display. They are applied on every
@@ -85,9 +84,9 @@ bool LauncherMediaOsd::ensure_created() noexcept
     lv_obj_add_event_cb(container_, container_delete_cb, LV_EVENT_DELETE, this);
     lv_obj_remove_style_all(container_);
     center_osd(container_);
-    lv_obj_set_style_bg_color(container_, lv_color_hex(kBackgroundColor), 0);
+    lv_obj_set_style_bg_color(container_, lv_color_hex(cp0_ui_theme()->osd_bg), 0);
     lv_obj_set_style_bg_opa(container_, LV_OPA_90, 0);
-    lv_obj_set_style_border_color(container_, lv_color_hex(0x3A404A), 0);
+    lv_obj_set_style_border_color(container_, lv_color_hex(cp0_ui_theme()->osd_border), 0);
     lv_obj_set_style_pad_all(container_, 0, 0);
     lv_obj_set_style_shadow_width(container_, 0, 0);
     lv_obj_clear_flag(container_, LV_OBJ_FLAG_CLICKABLE);
@@ -100,7 +99,7 @@ bool LauncherMediaOsd::ensure_created() noexcept
         return false;
     }
     lv_obj_add_event_cb(icon_, child_delete_cb, LV_EVENT_DELETE, this);
-    lv_obj_set_style_text_color(icon_, lv_color_hex(kAccentColor), 0);
+    lv_obj_set_style_text_color(icon_, lv_color_hex(cp0_ui_theme()->osd_accent), 0);
     lv_obj_set_style_text_align(icon_, LV_TEXT_ALIGN_CENTER, 0);
 
     title_ = lv_label_create(container_);
@@ -109,7 +108,7 @@ bool LauncherMediaOsd::ensure_created() noexcept
         return false;
     }
     lv_obj_add_event_cb(title_, child_delete_cb, LV_EVENT_DELETE, this);
-    lv_obj_set_style_text_color(title_, lv_color_hex(kTextColor), 0);
+    lv_obj_set_style_text_color(title_, lv_color_hex(cp0_ui_theme()->text), 0);
     lv_label_set_long_mode(title_, LV_LABEL_LONG_CLIP);
 
     value_ = lv_label_create(container_);
@@ -118,7 +117,7 @@ bool LauncherMediaOsd::ensure_created() noexcept
         return false;
     }
     lv_obj_add_event_cb(value_, child_delete_cb, LV_EVENT_DELETE, this);
-    lv_obj_set_style_text_color(value_, lv_color_hex(kTextColor), 0);
+    lv_obj_set_style_text_color(value_, lv_color_hex(cp0_ui_theme()->text), 0);
     lv_obj_set_style_text_align(value_, LV_TEXT_ALIGN_RIGHT, 0);
 
     bar_ = lv_bar_create(container_);
@@ -128,9 +127,9 @@ bool LauncherMediaOsd::ensure_created() noexcept
     }
     lv_obj_add_event_cb(bar_, child_delete_cb, LV_EVENT_DELETE, this);
     lv_bar_set_range(bar_, 0, 100);
-    lv_obj_set_style_bg_color(bar_, lv_color_hex(kBarBackgroundColor), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(bar_, lv_color_hex(cp0_ui_theme()->osd_bar_track), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(bar_, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(bar_, lv_color_hex(kAccentColor), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(bar_, lv_color_hex(cp0_ui_theme()->osd_accent), LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(bar_, LV_OPA_COVER, LV_PART_INDICATOR);
 
     style_for(container_, icon_, title_, value_, bar_);

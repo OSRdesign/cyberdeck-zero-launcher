@@ -28,6 +28,7 @@
 #include "cp0_ui_widgets.hpp"
 #include "cp0_ui_metrics_lvgl.h"
 #include "cp0_ui_overlay.h"
+#include "cp0_ui_theme.h"
 #include "hal_lvgl_bsp.h"
 #include "cp0_esc_state.h"
 #include "input_keys.h"
@@ -58,10 +59,9 @@
 
 namespace {
 
-constexpr uint32_t kBg = 0x000000;
-constexpr uint32_t kTileBg = 0x1E1E1E;
-constexpr uint32_t kTileBorder = 0x3A3A3A;
-constexpr uint32_t kAccent = 0x2D9CDB;
+// Colours: the active theme (cp0_ui_theme.h), read when an object is created: bg (the screen ground), surface_tile /
+// line / accent (a tile's ground, border and selection), tile_checked / tile_pressed, icon_plate (behind a tile's icon
+// on a light tile), text, button (the toolbar keys), resident (the open-app dot).
 
 Launch *s_launch = nullptr;
 std::string s_launching_app; // display name of the app being launched
@@ -157,7 +157,7 @@ lv_obj_t *make_black_screen()
 {
     lv_obj_t *screen = lv_obj_create(nullptr);
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(screen, lv_color_hex(kBg), 0);
+    lv_obj_set_style_bg_color(screen, lv_color_hex(cp0_ui_theme()->bg), 0);
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(screen, 0, 0);
     lv_obj_set_style_pad_all(screen, 0, 0);
@@ -296,23 +296,39 @@ void build_tile(int index, const app &item)
     // to the top (grid snap) the moment the finger lands, during the pick-up hold too. The keyboard scrolls through
     // select_tile() (scroll_to_view), not through focus.
     lv_obj_set_size(tile, width, l.tile_h);
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     lv_obj_set_style_radius(tile, l.tile_radius, 0);
-    lv_obj_set_style_bg_color(tile, lv_color_hex(kTileBg), 0);
+    lv_obj_set_style_bg_color(tile, lv_color_hex(theme.surface_tile), 0);
     lv_obj_set_style_bg_opa(tile, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(tile, l.tile_border, 0);
-    lv_obj_set_style_border_color(tile, lv_color_hex(kTileBorder), 0);
+    lv_obj_set_style_border_color(tile, lv_color_hex(theme.line), 0);
     lv_obj_set_style_pad_all(tile, 0, 0);
     // selected (keyboard focus)
-    lv_obj_set_style_border_color(tile, lv_color_hex(kAccent), LV_STATE_CHECKED);
+    lv_obj_set_style_border_color(tile, lv_color_hex(theme.accent), LV_STATE_CHECKED);
     lv_obj_set_style_border_width(tile, l.tile_border_sel, LV_STATE_CHECKED);
-    lv_obj_set_style_bg_color(tile, lv_color_hex(0x262626), LV_STATE_CHECKED);
+    lv_obj_set_style_bg_color(tile, lv_color_hex(theme.tile_checked), LV_STATE_CHECKED);
     // pressed (touch)
-    lv_obj_set_style_bg_color(tile, lv_color_hex(0x33414D), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(tile, lv_color_hex(theme.tile_pressed), LV_STATE_PRESSED);
     // a tap launches (CLICKED); the press, its moves and its end time the 3 s pick-up hold (study 046 P2)
     void *const user_data = reinterpret_cast<void *>(static_cast<intptr_t>(index));
     for (const lv_event_code_t code :
          {LV_EVENT_CLICKED, LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
         lv_obj_add_event_cb(tile, tile_event_cb, code, user_data);
+
+    // A theme with a light tile (Light) puts a dark plate behind the icon, the icon's box with rounded corners: the app
+    // icons are drawn for a dark ground (white and pale parts, ICON-PALETTE). Dark and the other dark-tile themes have
+    // icon_plate == surface_tile and get no object (Dark stays pixel-identical).
+    if (theme.icon_plate != theme.surface_tile && !item.Icon.empty()) {
+        lv_obj_t *plate = lv_obj_create(tile);
+        lv_obj_remove_style_all(plate);
+        lv_obj_remove_flag(plate, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_remove_flag(plate, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_size(plate, l.icon, l.icon);
+        lv_obj_set_style_radius(plate, l.icon / 5, 0);
+        lv_obj_set_style_bg_color(plate, lv_color_hex(theme.icon_plate), 0);
+        lv_obj_set_style_bg_opa(plate, LV_OPA_COVER, 0);
+        lv_obj_align(plate, LV_ALIGN_TOP_MID, 0, l.icon_top);
+    }
 
     lv_obj_t *icon = lv_image_create(tile);
     lv_obj_remove_flag(icon, LV_OBJ_FLAG_CLICKABLE);
@@ -341,7 +357,7 @@ void build_tile(int index, const app &item)
     lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(label, font, 0);
-    lv_obj_set_style_text_color(label, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_text_color(label, lv_color_hex(theme.text), 0);
     lv_label_set_text(label, item.Name.c_str());
     lv_obj_align(label, LV_ALIGN_BOTTOM_MID, 0, -l.label_bottom);
 
@@ -352,7 +368,6 @@ void build_tile(int index, const app &item)
 // Multitasking P-d: a green dot at the tile's top right for an app left open (mockup: 16 px with a 3 px ring of the
 // tile's colour, 12 px inside the tile's border on the deck; 1.4 mm and 1.1 mm elsewhere). Tiles without one have no
 // object at all.
-constexpr uint32_t kResidentDot = 0x35C25A;
 constexpr int kResidentRing = 3;
 
 void apply_resident_dots()
@@ -378,9 +393,9 @@ void apply_resident_dots()
             lv_obj_remove_flag(dot, LV_OBJ_FLAG_SCROLLABLE);
             lv_obj_set_size(dot, size, size);
             lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-            lv_obj_set_style_bg_color(dot, lv_color_hex(kResidentDot), 0);
+            lv_obj_set_style_bg_color(dot, lv_color_hex(cp0_ui_theme()->resident), 0);
             lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
-            lv_obj_set_style_border_color(dot, lv_color_hex(kTileBg), 0);
+            lv_obj_set_style_border_color(dot, lv_color_hex(cp0_ui_theme()->surface_tile), 0);
             lv_obj_set_style_border_width(dot, kResidentRing, 0);
             lv_obj_set_style_border_opa(dot, LV_OPA_COVER, 0);
             lv_obj_align(dot, LV_ALIGN_TOP_RIGHT, -inset, inset);
@@ -511,14 +526,14 @@ void hold_show(uint32_t elapsed)
         lv_obj_set_size(s_hold.track, s_hold.track_w, s_hold.track_h);
         lv_obj_set_pos(s_hold.track, area.x1 + inset, y);
         lv_obj_set_style_radius(s_hold.track, LV_RADIUS_CIRCLE, 0);
-        lv_obj_set_style_bg_color(s_hold.track, lv_color_hex(kTileBorder), 0);
+        lv_obj_set_style_bg_color(s_hold.track, lv_color_hex(cp0_ui_theme()->line), 0);
         lv_obj_set_style_bg_opa(s_hold.track, LV_OPA_COVER, 0);
         s_hold.fill = lv_obj_create(s_hold.track);
         lv_obj_remove_style_all(s_hold.fill);
         lv_obj_remove_flag(s_hold.fill, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_pos(s_hold.fill, 0, 0);
         lv_obj_set_style_radius(s_hold.fill, LV_RADIUS_CIRCLE, 0);
-        lv_obj_set_style_bg_color(s_hold.fill, lv_color_hex(kAccent), 0);
+        lv_obj_set_style_bg_color(s_hold.fill, lv_color_hex(cp0_ui_theme()->accent), 0);
         lv_obj_set_style_bg_opa(s_hold.fill, LV_OPA_COVER, 0);
     }
     const uint32_t done = std::min(elapsed, kHoldFireMs);
@@ -557,7 +572,7 @@ void show_move_caption(bool on)
         lv_obj_set_width(s_move.caption, width);
         lv_label_set_long_mode(s_move.caption, LV_LABEL_LONG_MODE_WRAP);
         lv_obj_set_style_text_font(s_move.caption, font, 0);
-        lv_obj_set_style_text_color(s_move.caption, lv_color_white(), 0);
+        lv_obj_set_style_text_color(s_move.caption, lv_color_hex(cp0_ui_theme()->text), 0);
     }
     // too wide for one line (portrait): the line breaks after "tap a spot" rather than wherever the wrap falls
     std::string text = keyboard_present() ? kMoveCaptionKeys : kMoveCaptionTouch;
@@ -597,9 +612,9 @@ lv_obj_t *make_move_badge(lv_obj_t *tile)
     lv_obj_remove_flag(badge, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(badge, size, size);
     lv_obj_set_style_radius(badge, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(badge, lv_color_hex(kAccent), 0);
+    lv_obj_set_style_bg_color(badge, lv_color_hex(cp0_ui_theme()->accent_fill), 0);
     lv_obj_set_style_bg_opa(badge, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(badge, lv_color_hex(kTileBg), 0);
+    lv_obj_set_style_border_color(badge, lv_color_hex(cp0_ui_theme()->surface_tile), 0);
     lv_obj_set_style_border_width(badge, kResidentRing, 0);
     lv_obj_set_style_border_opa(badge, LV_OPA_COVER, 0);
     lv_obj_align(badge, LV_ALIGN_TOP_RIGHT, -inset, inset);
@@ -615,7 +630,7 @@ lv_obj_t *make_move_badge(lv_obj_t *tile)
         lv_obj_set_style_text_font(glyph, cp0_ui_font_px(px), 0);
         lv_label_set_text(glyph, LV_SYMBOL_LEFT LV_SYMBOL_RIGHT);
     }
-    lv_obj_set_style_text_color(glyph, lv_color_white(), 0);
+    lv_obj_set_style_text_color(glyph, lv_color_hex(cp0_ui_theme()->text), 0);
     lv_obj_center(glyph);
     return badge;
 }
@@ -629,7 +644,7 @@ void move_begin(int index)
     // the selection follows the carried app; already on it (Ctrl+O), its state is left alone: a CHECKED state set
     // again re-aligns the tile's icon and label by the border's 2 px, and Esc would not give the same picture back
     if (index != s_selected) select_tile(index, false);
-    lv_obj_set_style_outline_color(tile, lv_color_hex(kAccent), 0);
+    lv_obj_set_style_outline_color(tile, lv_color_hex(cp0_ui_theme()->accent), 0);
     lv_obj_set_style_outline_opa(tile, LV_OPA_COVER, 0);
     lv_obj_set_style_outline_pad(tile, 0, 0);
     s_move.outline = false;
@@ -885,13 +900,14 @@ void ensure_chrome()
 
     constexpr int count = static_cast<int>(sizeof(s_keys) / sizeof(s_keys[0]));
     const int button_w = (screen_w - 2 * l.tb_pad_x - (count - 1) * l.tb_gap) / count;
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     for (auto &key : s_keys) {
         lv_obj_t *button = lv_button_create(bar);
         lv_obj_set_size(button, button_w, bar_h - 2 * l.tb_pad_y);
         lv_obj_set_style_radius(button, l.tb_radius, 0);
-        lv_obj_set_style_bg_color(button, lv_color_hex(0x2A2A2A), 0);
+        lv_obj_set_style_bg_color(button, lv_color_hex(theme.button), 0);
         lv_obj_set_style_bg_opa(button, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(button, lv_color_hex(kAccent), LV_STATE_PRESSED);
+        lv_obj_set_style_bg_color(button, lv_color_hex(theme.accent_fill), LV_STATE_PRESSED);
         lv_obj_set_style_shadow_width(button, 0, 0);
         lv_obj_set_style_border_width(button, 0, 0);
         lv_obj_add_event_cb(button, toolbar_key_cb, LV_EVENT_ALL, &key);
@@ -899,7 +915,7 @@ void ensure_chrome()
         lv_obj_t *label = lv_label_create(button);
         lv_label_set_text(label, key.text);
         lv_obj_set_style_text_font(label, key.symbol ? l.tb_symbol_font : l.tb_text_font, 0);
-        lv_obj_set_style_text_color(label, lv_color_hex(0xFFFFFF), 0);
+        lv_obj_set_style_text_color(label, lv_color_hex(theme.text), 0);
         lv_obj_center(label);
     }
 }

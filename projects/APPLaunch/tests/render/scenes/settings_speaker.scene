@@ -14,10 +14,12 @@ home
 header home
 launch Settings
 wait 300
-expect_rows Screen Speaker Wi-Fi Bluetooth Launcher Touch Apps Updates User "Date & Time" System
+expect_rows Screen Theme Speaker Wi-Fi Bluetooth Launcher Touch Apps Updates User "Date & Time" System
 expect_text 50%
 shot settings_speaker_root
 header settings_speaker_root Settings
+# Theme (report 067 T5) is the row after Screen: one more Down to the same section
+key DOWN
 key DOWN
 wait 300
 shot settings_speaker_selected

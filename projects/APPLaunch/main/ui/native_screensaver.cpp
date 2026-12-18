@@ -9,6 +9,7 @@
 #include "cp0_backlight_profile.h"
 #include "cp0_display.h"
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 #include "hal_lvgl_bsp.h"
 #include "keyboard_input.h"
 #include "launcher_media_controls.h"
@@ -88,12 +89,12 @@ void ensure_overlay()
     const screensaver_clock_layout::Geometry geo = screensaver_clock_layout::compute(width, height);
     lv_obj_set_size(s_overlay, width, height);
     lv_obj_set_pos(s_overlay, 0, 0);
-    lv_obj_set_style_bg_color(s_overlay, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_color(s_overlay, lv_color_hex(cp0_ui_theme()->bg), 0);
     lv_obj_set_style_bg_opa(s_overlay, LV_OPA_COVER, 0);
     lv_obj_remove_flag(s_overlay, LV_OBJ_FLAG_SCROLLABLE);
 
     s_time = lv_label_create(s_overlay);
-    lv_obj_set_style_text_color(s_time, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_text_color(s_time, lv_color_hex(cp0_ui_theme()->text), 0);
     if (lv_font_t *font = launcher_fonts().get("Montserrat-Bold.ttf", geo.clock_px,
                                                LV_FREETYPE_FONT_STYLE_NORMAL,
                                                LV_FREETYPE_FONT_RENDER_MODE_BITMAP))
@@ -104,7 +105,7 @@ void ensure_overlay()
     lv_obj_align(s_time, LV_ALIGN_CENTER, 0, geo.time_y);
 
     s_date = lv_label_create(s_overlay);
-    lv_obj_set_style_text_color(s_date, lv_color_hex(0x9A9A9A), 0);
+    lv_obj_set_style_text_color(s_date, lv_color_hex(cp0_ui_theme()->text_muted), 0);
     lv_obj_set_style_text_font(s_date, cp0_ui_font_px(geo.date_px), 0);
     lv_label_set_text(s_date, "--/--/----");
     lv_obj_align(s_date, LV_ALIGN_CENTER, 0, geo.date_y);

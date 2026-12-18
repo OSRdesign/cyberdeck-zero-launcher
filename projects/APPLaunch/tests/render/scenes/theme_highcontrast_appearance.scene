@@ -1,0 +1,18 @@
+# Launcher themes step 1 (report 067 T6): Settings > Theme, the theme in force checked in the High contrast theme. Review only (contact sheets, no golden), the five
+# default sizes. Theme 2 is applied at boot as main.cpp does (scene command "theme").
+title theme High contrast: appearance
+review
+theme 2
+env APPLAUNCH_DEV 0
+apps Settings CLI SSH Calculator
+clock 20:30
+wifi 70
+bt on
+home
+launch Settings
+key DOWN
+wait 300
+key ENTER
+wait 300
+expect_text "High contrast"
+shot theme_highcontrast_appearance

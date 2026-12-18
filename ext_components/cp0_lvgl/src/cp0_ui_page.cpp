@@ -8,6 +8,7 @@
 #include "cp0_ui_widgets.hpp"
 
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 
 #include <algorithm>
 #include <utility>
@@ -16,13 +17,10 @@ namespace cp0 {
 namespace ui {
 namespace {
 
-constexpr uint32_t kGold = 0xF0B400;         /* the home grid's title */
-constexpr uint32_t kKeyBg = 0x2A2A2A;        /* the stock-app toolbar keys ... */
-constexpr uint32_t kKeyPressed = 0x2D9CDB;   /* ... and their pressed colour */
-constexpr uint32_t kCaption = 0x66CC88;      /* today's value pages: status line ... */
-constexpr uint32_t kCaptionError = 0xFF6666; /* ... and its error colour */
-constexpr uint32_t kCaptionWarn = 0xF0B400;  /* the legacy Apps page's amber (some sources failed) */
-constexpr uint32_t kCaptionHint = 0x9A9A9A;  /* a plain hint: the text fields' label grey */
+/* Colours: the active theme (cp0_ui_theme.h): title (the home grid's title), button / accent (the stock-app toolbar
+ * keys and their pressed colour), text (the Esc label), bg (the status line's ground); the status line in ok (today's
+ * value pages), error, warn (the legacy Apps page's amber: some sources failed) or text_muted (a plain hint: the text
+ * fields' label grey). */
 
 int text_width(const char *text, const lv_font_t *font)
 {
@@ -73,13 +71,14 @@ Page::Page(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, TitleFactory ma
     lv_obj_remove_flag(header_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(header_, LV_OBJ_FLAG_CLICKABLE);
 
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     /* narrow portrait: the bar holds the Esc and the strip only, no title label exists (no cut "..." state) */
     if (make_title && !layout_.title_hidden) title_ = make_title(header_, "");
     if (!title_ && !layout_.title_hidden) { /* same place, size and colour as the home grid's title */
         title_ = lv_label_create(header_);
         lv_label_set_text(title_, "");
         lv_obj_set_style_text_font(title_, cp0_ui_font_px(layout_.title_px), 0);
-        lv_obj_set_style_text_color(title_, lv_color_hex(kGold), 0);
+        lv_obj_set_style_text_color(title_, lv_color_hex(theme.title), 0);
         lv_obj_align(title_, LV_ALIGN_TOP_LEFT, layout_.title_x, layout_.title_y);
     }
 
@@ -93,7 +92,7 @@ Page::Page(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, TitleFactory ma
     lv_obj_remove_flag(caption_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_pos(caption_, layout_.caption_x, layout_.caption_y);
     lv_obj_set_style_text_font(caption_, cp0_ui_font_px(layout_.caption_px), 0);
-    lv_obj_set_style_bg_color(caption_, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_color(caption_, lv_color_hex(theme.bg), 0);
     lv_obj_set_style_bg_opa(caption_, LV_OPA_COVER, 0);
     lv_obj_set_style_pad_hor(caption_, 4, 0);
     lv_label_set_text(caption_, "");
@@ -106,16 +105,16 @@ Page::Page(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, TitleFactory ma
     lv_obj_set_pos(esc_, layout_.esc_x, layout_.esc_y);
     if (layout_.esc_hit_pad > 0) lv_obj_set_ext_click_area(esc_, layout_.esc_hit_pad);
     lv_obj_set_style_radius(esc_, layout_.esc_radius, 0);
-    lv_obj_set_style_bg_color(esc_, lv_color_hex(kKeyBg), 0);
+    lv_obj_set_style_bg_color(esc_, lv_color_hex(theme.button), 0);
     lv_obj_set_style_bg_opa(esc_, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(esc_, lv_color_hex(kKeyPressed), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(esc_, lv_color_hex(theme.accent_fill), LV_STATE_PRESSED);
     lv_obj_set_style_shadow_width(esc_, 0, 0);
     lv_obj_set_style_border_width(esc_, 0, 0);
     lv_obj_add_event_cb(esc_, esc_event_cb, LV_EVENT_CLICKED, this);
     lv_obj_t *label = lv_label_create(esc_);
     lv_label_set_text(label, "Esc");
     lv_obj_set_style_text_font(label, cp0_ui_font_px(layout_.esc_text_px), 0);
-    lv_obj_set_style_text_color(label, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_text_color(label, lv_color_hex(theme.text), 0);
     lv_obj_center(label);
 }
 
@@ -290,10 +289,11 @@ void Page::set_caption(const std::string &text, CaptionTone tone)
         const int lines = caption_wrap_ && !fits ? std::min(lines_at(room), max_lines) : 1;
         lv_obj_set_height(caption_, lines * line_h); /* dots (after the last line) need a fixed height */
     }
-    const uint32_t colour = tone == CaptionTone::Error  ? kCaptionError
-                            : tone == CaptionTone::Warn ? kCaptionWarn
-                            : tone == CaptionTone::Hint ? kCaptionHint
-                                                        : kCaption;
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
+    const uint32_t colour = tone == CaptionTone::Error  ? theme.error
+                            : tone == CaptionTone::Warn ? theme.warn
+                            : tone == CaptionTone::Hint ? theme.text_muted
+                                                        : theme.ok;
     lv_obj_set_style_text_color(caption_, lv_color_hex(colour), 0);
     if (!text.empty()) lv_obj_move_foreground(caption_); /* above the roller, created after the scaffold */
     show_caption();

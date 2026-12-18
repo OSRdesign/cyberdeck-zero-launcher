@@ -1,0 +1,14 @@
+# Launcher themes step 1 (report 067 T6): the home grid in the Dark theme. Review only (contact sheets, no golden), the five
+# default sizes. Theme 0 is applied at boot as main.cpp does (scene command "theme").
+title theme Dark: home
+review
+theme 0
+env APPLAUNCH_DEV 0
+apps Settings CLI "Quick controls" SSH Calculator
+clock 20:30
+wifi 70
+bt on
+dots CLI
+home
+expect_ground
+shot theme_dark_home

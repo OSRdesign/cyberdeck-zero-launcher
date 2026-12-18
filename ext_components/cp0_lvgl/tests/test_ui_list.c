@@ -6,9 +6,11 @@
  * top-aligned, never centred), item stepping (sections skipped, wrap), the key machine (Up / Down / Home / End /
  * Page Up / Down / Enter / Right / Esc / Left, read-only scrolling), the tap rule (select, then activate; never while a
  * keyboard scroll runs), the live refresh rule (selection and scroll kept, clamped, never reset) and the row
- * affordances (kind -> chevron, label and value colours, reserved width, the chevron's vertical centring).
+ * affordances (kind -> chevron, label and value colours, reserved width, the chevron's vertical centring); the colours
+ * follow the active theme (report 067 T2: Dark gives the macros, every other theme its own fields).
  */
 #include "cp0_ui_list.h"
+#include "cp0_ui_theme.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -464,6 +466,31 @@ static int shown_with_context(int i, int scroll)
     return top >= scroll && bottom <= scroll + 424;
 }
 
+/* The tone and affordance colours read the active theme: the values above are Dark's; each other theme gives its own
+ * fields, and Dark comes back after it. */
+static void test_theme_colours(void)
+{
+    CHECK_EQ(cp0_ui_theme_id(), CP0_UI_THEME_DARK);
+    for (int id = 0; id < cp0_ui_theme_count(); ++id) {
+        CHECK_EQ(cp0_ui_theme_set(id), id);
+        const cp0_ui_theme_t *t = cp0_ui_theme_by_id(id);
+        CHECK_EQ(cp0_ui_list_tone_rgb(CP0_UI_LIST_TONE_NORMAL), t->value);
+        CHECK_EQ(cp0_ui_list_tone_rgb(CP0_UI_LIST_TONE_OK), t->ok);
+        CHECK_EQ(cp0_ui_list_tone_rgb(CP0_UI_LIST_TONE_WARN), t->warn);
+        CHECK_EQ(cp0_ui_list_tone_rgb(CP0_UI_LIST_TONE_BAD), t->error);
+        CHECK_EQ(cp0_ui_list_tone_rgb(CP0_UI_LIST_TONE_MUTED), t->text_muted);
+        CHECK_EQ(cp0_ui_list_label_rgb(CP0_UI_LIST_AFFORDANCE_OPEN), t->text);
+        CHECK_EQ(cp0_ui_list_dot_rgb(CP0_UI_LIST_AFFORDANCE_ACTION), t->text);
+        CHECK_EQ(cp0_ui_list_dot_rgb(CP0_UI_LIST_AFFORDANCE_ACTION_RUNNING), t->accent_dot);
+        CHECK_EQ(cp0_ui_list_dot_rgb(CP0_UI_LIST_AFFORDANCE_OPEN), 0);
+        CHECK_EQ(cp0_ui_list_value_rgb(CP0_UI_LIST_TONE_NORMAL, CP0_UI_LIST_AFFORDANCE_INFO), t->text_muted);
+        CHECK_EQ(cp0_ui_list_value_rgb(CP0_UI_LIST_TONE_BAD, CP0_UI_LIST_AFFORDANCE_INFO), t->error);
+    }
+    cp0_ui_theme_set(CP0_UI_THEME_DARK);
+    CHECK_EQ(cp0_ui_list_tone_rgb(CP0_UI_LIST_TONE_NORMAL), CP0_UI_LIST_VALUE_RGB);
+    CHECK_EQ(cp0_ui_list_dot_rgb(CP0_UI_LIST_AFFORDANCE_ACTION_RUNNING), CP0_UI_LIST_DOT_RUNNING_RGB);
+}
+
 static void test_keys(void)
 {
     /* Down from the top: the highlight walks down, the list stays until the row under it would be cut, then scrolls
@@ -720,6 +747,7 @@ int main(void)
     test_scroll_to_show();
     test_step();
     test_affordance();
+    test_theme_colours();
     test_keys();
     test_tap();
     test_keep();
