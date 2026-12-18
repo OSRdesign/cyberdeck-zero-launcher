@@ -16,8 +16,10 @@ battery 85 discharging
 home
 launch Settings
 wait 300
-expect_rows Screen Wi-Fi Bluetooth Battery Launcher Touch Apps Updates User "Date & Time" System
+expect_rows Screen Theme Wi-Fi Bluetooth Battery Launcher Touch Apps Updates User "Date & Time" System
 shot settings_battery_root
+# Theme (report 067 T5) is the row after Screen: one more Down to the same section
+key DOWN
 key DOWN
 key DOWN
 key DOWN

@@ -34,10 +34,11 @@
 #include "model/global_overlay_model.hpp"
 #include "cp0_ui_metrics_lvgl.h"
 #include "cp0_ui_overlay.h"
+#include "cp0_ui_theme.h"
 
-#define LOADING_BG_COLOR    0x1F3A5F
+/* Colours: the active theme (cp0_ui_theme.h), read when the overlay is created: toast_bg (the ground),
+ * loading_spinner (the arc's track), text (the arc and the label). */
 #define LOADING_BG_OPA      LV_OPA_80
-#define LOADING_TEXT_COLOR  0xFFFFFF
 
 static lv_obj_t *s_loading_obj     = NULL;
 static lv_obj_t *s_loading_spinner = NULL;
@@ -124,7 +125,7 @@ static void ensure_loading_created(void) noexcept
     lv_obj_remove_style_all(s_loading_obj);
     lv_obj_center(s_loading_obj);
 
-    lv_obj_set_style_bg_color(s_loading_obj, lv_color_hex(LOADING_BG_COLOR), 0);
+    lv_obj_set_style_bg_color(s_loading_obj, lv_color_hex(cp0_ui_theme()->toast_bg), 0);
     lv_obj_set_style_bg_opa(s_loading_obj, LOADING_BG_OPA, 0);
     lv_obj_set_style_border_width(s_loading_obj, 0, 0);
     lv_obj_set_style_shadow_width(s_loading_obj, 0, 0);
@@ -151,9 +152,9 @@ static void ensure_loading_created(void) noexcept
         s_loading_spinner, loading_child_deleted_cb, LV_EVENT_DELETE, NULL);
     lv_spinner_set_anim_params(s_loading_spinner, 1000, 60);
     lv_obj_set_style_arc_color(s_loading_spinner,
-                               lv_color_hex(0x3B6FA0), LV_PART_MAIN);
+                               lv_color_hex(cp0_ui_theme()->loading_spinner), LV_PART_MAIN);
     lv_obj_set_style_arc_color(s_loading_spinner,
-                               lv_color_hex(LOADING_TEXT_COLOR),
+                               lv_color_hex(cp0_ui_theme()->text),
                                LV_PART_INDICATOR);
 
     s_loading_label = lv_label_create(s_loading_obj);
@@ -164,7 +165,7 @@ static void ensure_loading_created(void) noexcept
     lv_obj_add_event_cb(
         s_loading_label, loading_child_deleted_cb, LV_EVENT_DELETE, NULL);
     lv_obj_set_style_text_color(s_loading_label,
-                                lv_color_hex(LOADING_TEXT_COLOR), 0);
+                                lv_color_hex(cp0_ui_theme()->text), 0);
     lv_label_set_text(s_loading_label, "");
     apply_loading_layout();
 

@@ -14,6 +14,8 @@ home
 header home
 launch Settings
 # root: Screen, Wi-Fi, Bluetooth, Launcher, Touch, Apps, Updates, User, Date & Time, System
+# Theme (report 067 T5) is the row after Screen: one more Down to the same section
+key DOWN
 key DOWN
 key DOWN
 key DOWN

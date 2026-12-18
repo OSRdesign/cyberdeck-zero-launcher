@@ -20,6 +20,7 @@
 #include "cp0_font_service.hpp"
 #include "cp0_ui_list.h"
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 #include "cp0_ui_widgets.hpp"
 #include "input_keys.h"
 #include "keyboard_input.h"
@@ -46,10 +47,8 @@ constexpr uint32_t kPollMs = 200;            /* the legacy page's poll of the wo
 constexpr uint32_t kRawLetterMs = 300;       /* a W / E / R / T press just seen: its arrow code is the letter */
 constexpr std::size_t kMaxSourceBytes = 200; /* the legacy entry's limit */
 
-/* the legacy page's value colours (green: the roller's own) */
-constexpr int kUpdateRgb = 0xF0B400;
-constexpr int kBadRgb = 0xFF6B6B;
-constexpr int kMutedRgb = 0x8A929B;
+/* the legacy page's value colours (green: the roller's own), from the active theme (cp0_ui_theme.h): warn (update
+ * offered), error_soft (bad), text_note (muted) */
 
 void focus_in(lv_group_t *group, lv_obj_t *obj)
 {
@@ -66,9 +65,9 @@ void unfocus(lv_obj_t *obj)
 int rgb_of(Tone tone)
 {
     switch (tone) {
-    case Tone::Update: return kUpdateRgb;
-    case Tone::Bad: return kBadRgb;
-    case Tone::Muted: return kMutedRgb;
+    case Tone::Update: return static_cast<int>(cp0_ui_theme()->warn);
+    case Tone::Bad: return static_cast<int>(cp0_ui_theme()->error_soft);
+    case Tone::Muted: return static_cast<int>(cp0_ui_theme()->text_note);
     case Tone::Good:
     case Tone::Normal: break;
     }

@@ -25,6 +25,7 @@
 #include "cp0_app_client.h"
 #include "cp0_font_service.hpp"
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 #include "input_keys.h"
 /* LVGL's own headers for a callback's filter (takes_taps) and the hit test's answer: neither has a public getter */
 #include "lvgl/src/core/lv_obj_event_private.h"
@@ -42,14 +43,10 @@ namespace cp0 {
 namespace ui {
 namespace {
 
-constexpr uint32_t kLabel = 0x9A9A9A;
-constexpr uint32_t kFieldBg = 0x1C1C1C;     /* the keyboard's key colour */
-constexpr uint32_t kFieldBorder = 0x3A3A3A;
-constexpr uint32_t kEditing = 0x2D9CDB;     /* the home grid's selection blue: field being edited, cursor */
-constexpr uint32_t kText = 0xEEEEEE;
-constexpr uint32_t kPlaceholder = 0x666666;
-constexpr uint32_t kSelectionBg = 0x2D9CDB;    /* the selected text: the accent blue behind dark text (readable on the field) */
-constexpr uint32_t kSelectionText = 0x101010;
+/* Colours: the active theme (cp0_ui_theme.h): text_muted (the label, the eye), surface (the field: the keyboard's key
+ * colour), line (its border), accent (the field being edited, the cursor, the handles: the home grid's selection blue),
+ * text_field (the text, the bubble's labels), placeholder; the selected text: on_accent on accent (dark text on the
+ * accent blue, readable on the field); the selection bubble: bubble_bg, bubble_pressed, bubble_edge. */
 constexpr int kClipboardTimeoutMs = 100;       /* a paste or copy waits for the launcher this long at most */
 constexpr uint32_t kClipboardBackoffMs = 3000; /* after "no service" the next try waits this long (a stalled launcher) */
 constexpr uint32_t kDoubleTapMs = 500;         /* a second tap this soon after the first, near it, selects the word */
@@ -59,9 +56,6 @@ constexpr int kDragSlopPx = 8;                 /* a handle press that moves less
 constexpr int kHandleDotPx = 14;               /* the drawn handle; its touch area is the TARGET token (7 mm) */
 constexpr int kHandleStemPx = 6;
 constexpr uint32_t kTouchPollMs = 100;         /* the handles follow a scrolling page and field (laid out only when something moved) */
-constexpr uint32_t kBubbleBg = 0x2B2B2B;
-constexpr uint32_t kBubbleBgPressed = 0x454545;
-constexpr uint32_t kBubbleEdge = 0x5A5A5A;
 enum Action { kActSelectAll = 1, kActPaste, kActCut, kActCopy };
 
 /* delete a touch object later: it may be the target of the event being handled (a bubble button that rebuilds the bubble) */
@@ -232,7 +226,7 @@ TextField::TextField(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, TextF
     const cp0_ui_metrics_t *metrics = cp0_ui_metrics_get();
     const int label_px = beside && metrics ? metrics->text_px[CP0_TEXT_BODY] : layout_.caption_px;
     lv_obj_set_style_text_font(label_, user_font(label_px), 0);
-    lv_obj_set_style_text_color(label_, lv_color_hex(kLabel), 0);
+    lv_obj_set_style_text_color(label_, lv_color_hex(cp0_ui_theme()->text_muted), 0);
     if (beside) {
         lv_obj_set_width(label_, spec_.label_w);
         lv_label_set_long_mode(label_, LV_LABEL_LONG_MODE_DOTS);
@@ -244,7 +238,7 @@ TextField::TextField(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, TextF
     if (lv_obj_get_group(box_)) lv_group_remove_obj(box_); /* the page adds it to its own group */
     lv_obj_set_size(box_, field_w, field_h);
     lv_obj_set_style_radius(box_, cp0_ui_tok(CP0_TOK_RADIUS_S), 0);
-    lv_obj_set_style_bg_color(box_, lv_color_hex(kFieldBg), 0);
+    lv_obj_set_style_bg_color(box_, lv_color_hex(cp0_ui_theme()->surface), 0);
     lv_obj_set_style_bg_opa(box_, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(box_, 2, 0);
     lv_obj_set_style_border_opa(box_, LV_OPA_COVER, 0);
@@ -264,18 +258,18 @@ TextField::TextField(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, TextF
     lv_textarea_set_one_line(area_, true);
     lv_obj_set_width(area_, field_w - 2 * inset - (password ? eye_w - inset : 0));
     lv_obj_set_style_text_font(area_, user_font(layout_.value_px), 0);
-    lv_obj_set_style_text_color(area_, lv_color_hex(kText), 0);
-    lv_obj_set_style_text_color(area_, lv_color_hex(kPlaceholder), LV_PART_TEXTAREA_PLACEHOLDER);
+    lv_obj_set_style_text_color(area_, lv_color_hex(cp0_ui_theme()->text_field), 0);
+    lv_obj_set_style_text_color(area_, lv_color_hex(cp0_ui_theme()->placeholder), LV_PART_TEXTAREA_PLACEHOLDER);
     lv_obj_set_scrollbar_mode(area_, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_style_pad_hor(area_, 2, 0); /* room for the 2 px cursor before the first character */
     lv_obj_set_style_border_side(area_, LV_BORDER_SIDE_LEFT, LV_PART_CURSOR);
-    lv_obj_set_style_border_color(area_, lv_color_hex(kEditing), LV_PART_CURSOR);
+    lv_obj_set_style_border_color(area_, lv_color_hex(cp0_ui_theme()->accent), LV_PART_CURSOR);
     lv_obj_set_style_border_opa(area_, LV_OPA_COVER, LV_PART_CURSOR);
     lv_obj_set_style_anim_duration(area_, 0, LV_PART_CURSOR); /* a steady cursor, no blink timer */
 #if LV_LABEL_TEXT_SELECTION
     lv_obj_t *text_label = lv_textarea_get_label(area_); /* the selection highlight is drawn by this label */
-    lv_obj_set_style_bg_color(text_label, lv_color_hex(kSelectionBg), LV_PART_SELECTED);
-    lv_obj_set_style_text_color(text_label, lv_color_hex(kSelectionText), LV_PART_SELECTED);
+    lv_obj_set_style_bg_color(text_label, lv_color_hex(cp0_ui_theme()->accent), LV_PART_SELECTED);
+    lv_obj_set_style_text_color(text_label, lv_color_hex(cp0_ui_theme()->on_accent), LV_PART_SELECTED);
 #endif
     if (!spec_.placeholder.empty()) lv_textarea_set_placeholder_text(area_, spec_.placeholder.c_str());
     if (password) {
@@ -296,7 +290,7 @@ TextField::TextField(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, TextF
         lv_obj_add_event_cb(eye_, eye_event_cb, LV_EVENT_CLICKED, this);
         eye_label_ = lv_label_create(eye_);
         lv_obj_set_style_text_font(eye_label_, cp0_ui_font_px(layout_.value_px), 0);
-        lv_obj_set_style_text_color(eye_label_, lv_color_hex(kLabel), 0);
+        lv_obj_set_style_text_color(eye_label_, lv_color_hex(cp0_ui_theme()->text_muted), 0);
         lv_obj_center(eye_label_);
     }
     refresh();
@@ -370,7 +364,7 @@ void TextField::touch_refresh_model()
 void TextField::style_editing()
 {
     if (!box_ || !area_) return;
-    lv_obj_set_style_border_color(box_, lv_color_hex(editing_ ? kEditing : kFieldBorder), 0);
+    lv_obj_set_style_border_color(box_, lv_color_hex(editing_ ? cp0_ui_theme()->accent : cp0_ui_theme()->line), 0);
     lv_obj_set_style_border_width(area_, editing_ ? 2 : 0, LV_PART_CURSOR);
 }
 
@@ -802,14 +796,14 @@ void TextField::touch_make_handle(lv_obj_t *&handle, Role role)
     lv_obj_remove_style_all(stem);
     lv_obj_remove_flag(stem, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_size(stem, 2, kHandleStemPx);
-    lv_obj_set_style_bg_color(stem, lv_color_hex(kEditing), 0);
+    lv_obj_set_style_bg_color(stem, lv_color_hex(cp0_ui_theme()->accent), 0);
     lv_obj_set_style_bg_opa(stem, LV_OPA_COVER, 0);
     lv_obj_t *dot = lv_obj_create(handle);
     lv_obj_remove_style_all(dot);
     lv_obj_remove_flag(dot, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_size(dot, kHandleDotPx, kHandleDotPx);
     lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(dot, lv_color_hex(kEditing), 0);
+    lv_obj_set_style_bg_color(dot, lv_color_hex(cp0_ui_theme()->accent), 0);
     lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
 }
 
@@ -852,9 +846,9 @@ void TextField::touch_build_bubble()
      * transparent squares clipped to it (clip_corner), the dividers are the left border of every button but the first */
     lv_obj_set_style_pad_all(bubble_, 0, 0);
     lv_obj_set_style_pad_column(bubble_, 0, 0);
-    lv_obj_set_style_bg_color(bubble_, lv_color_hex(kBubbleBg), 0);
+    lv_obj_set_style_bg_color(bubble_, lv_color_hex(cp0_ui_theme()->bubble_bg), 0);
     lv_obj_set_style_bg_opa(bubble_, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(bubble_, lv_color_hex(kBubbleEdge), 0);
+    lv_obj_set_style_border_color(bubble_, lv_color_hex(cp0_ui_theme()->bubble_edge), 0);
     lv_obj_set_style_border_width(bubble_, 1, 0);
     lv_obj_set_style_border_opa(bubble_, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(bubble_, cp0_ui_tok(CP0_TOK_RADIUS_M), 0);
@@ -877,10 +871,10 @@ void TextField::touch_build_bubble()
         if (lv_obj_get_group(button)) lv_group_remove_obj(button);
         const int divider = lv_obj_get_child_count(bubble_) > 1 ? 1 : 0; /* the 1 px divider is part of the button */
         lv_obj_set_size(button, std::max(target, size.x + 2 * pad) + divider, target);
-        lv_obj_set_style_bg_color(button, lv_color_hex(kBubbleBgPressed), LV_STATE_PRESSED);
+        lv_obj_set_style_bg_color(button, lv_color_hex(cp0_ui_theme()->bubble_pressed), LV_STATE_PRESSED);
         lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_STATE_PRESSED); /* transparent at rest: the bubble's fill shows */
         if (divider) { /* the divider: drawn over the pressed fill */
-            lv_obj_set_style_border_color(button, lv_color_hex(kBubbleEdge), 0);
+            lv_obj_set_style_border_color(button, lv_color_hex(cp0_ui_theme()->bubble_edge), 0);
             lv_obj_set_style_border_width(button, 1, 0);
             lv_obj_set_style_border_side(button, LV_BORDER_SIDE_LEFT, 0);
         }
@@ -894,7 +888,7 @@ void TextField::touch_build_bubble()
         lv_obj_t *label = lv_label_create(button);
         lv_label_set_text(label, item.text);
         lv_obj_set_style_text_font(label, font, 0);
-        lv_obj_set_style_text_color(label, lv_color_hex(kText), 0);
+        lv_obj_set_style_text_color(label, lv_color_hex(cp0_ui_theme()->text_field), 0);
         lv_obj_center(label);
         if (item.action == kActCopy) copy_label_ = label;
     }
@@ -911,7 +905,7 @@ void TextField::touch_build_bubble()
     lv_obj_set_style_radius(frame, std::max(0, cp0_ui_tok(CP0_TOK_RADIUS_M) - 1), 0);
     lv_obj_set_style_outline_width(frame, 1, 0);
     lv_obj_set_style_outline_pad(frame, 0, 0);
-    lv_obj_set_style_outline_color(frame, lv_color_hex(kBubbleEdge), 0);
+    lv_obj_set_style_outline_color(frame, lv_color_hex(cp0_ui_theme()->bubble_edge), 0);
     lv_obj_set_style_outline_opa(frame, LV_OPA_COVER, 0);
     lv_obj_update_layout(bubble_);
 }

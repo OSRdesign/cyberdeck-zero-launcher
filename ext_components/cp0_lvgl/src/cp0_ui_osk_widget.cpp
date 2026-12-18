@@ -13,6 +13,7 @@
 
 #include "cp0_font_service.hpp"
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 #include "input_keys.h"
 
 #include <algorithm>
@@ -72,11 +73,11 @@ OnScreenKeyboard::OnScreenKeyboard(lv_obj_t *layer, const cp0_ui_osk_layout_t &l
     lv_obj_add_flag(root_, LV_OBJ_FLAG_CLICKABLE); /* a tap between keys stops here, never on the page below */
     lv_obj_set_pos(root_, 0, layout_.y);
     lv_obj_set_size(root_, layout_.w, layout_.height);
-    lv_obj_set_style_bg_color(root_, lv_color_hex(CP0_UI_OSK_BG_RGB), 0);
+    lv_obj_set_style_bg_color(root_, lv_color_hex(cp0_ui_theme()->osk_bg), 0); /* CP0_UI_OSK_BG_RGB */
     lv_obj_set_style_bg_opa(root_, LV_OPA_COVER, 0);
     lv_obj_set_style_border_side(root_, LV_BORDER_SIDE_TOP, 0);
     lv_obj_set_style_border_width(root_, layout_.border, 0);
-    lv_obj_set_style_border_color(root_, lv_color_hex(CP0_UI_OSK_BORDER_RGB), 0);
+    lv_obj_set_style_border_color(root_, lv_color_hex(cp0_ui_theme()->line_soft), 0); /* CP0_UI_OSK_BORDER_RGB */
     lv_obj_set_style_border_opa(root_, LV_OPA_COVER, 0);
     lv_obj_add_event_cb(root_, root_delete_cb, LV_EVENT_DELETE, this);
     build();
@@ -149,19 +150,22 @@ void OnScreenKeyboard::restyle()
 void OnScreenKeyboard::style_key(Key &key)
 {
     const cp0_ui_osk_key_t *k = key.place.key;
-    uint32_t bg = CP0_UI_OSK_KEY_RGB, pressed = CP0_UI_OSK_KEY_PRESSED_RGB, text = CP0_UI_OSK_LABEL_RGB;
+    /* the active theme; Dark's values are the CP0_UI_OSK_*_RGB macros (KEY, KEY_PRESSED, LABEL, ENTER, ENTER_PRESSED,
+     * ARMED, ARMED_LABEL, LOCKED = ENTER) */
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
+    uint32_t bg = theme.surface, pressed = theme.osk_key_pressed, text = theme.text_field;
     const cp0_ui_osk_mod_t *mod = k->kind == CP0_UI_OSK_K_SHIFT  ? &state_.shift
                                   : k->kind == CP0_UI_OSK_K_CTRL ? &state_.ctrl
                                   : k->kind == CP0_UI_OSK_K_ALT  ? &state_.alt
                                                                  : nullptr;
     if (k->kind == CP0_UI_OSK_K_ENTER) {
-        bg = CP0_UI_OSK_ENTER_RGB;
-        pressed = CP0_UI_OSK_ENTER_PRESSED_RGB;
+        bg = theme.primary;
+        pressed = theme.primary_pressed;
     } else if (mod && mod->state == CP0_UI_OSK_MOD_ARMED) {
-        bg = pressed = CP0_UI_OSK_ARMED_RGB;
-        text = CP0_UI_OSK_ARMED_LABEL_RGB;
+        bg = pressed = theme.inverted;
+        text = theme.on_inverted;
     } else if (mod && mod->state == CP0_UI_OSK_MOD_LOCKED) {
-        bg = pressed = CP0_UI_OSK_LOCKED_RGB;
+        bg = pressed = theme.primary;
     }
     lv_obj_set_style_bg_color(key.obj, lv_color_hex(bg), 0);
     lv_obj_set_style_bg_color(key.obj, lv_color_hex(pressed), LV_STATE_PRESSED);

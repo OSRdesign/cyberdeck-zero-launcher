@@ -28,7 +28,7 @@ home
 header home
 launch Settings
 wait 300
-expect_rows Screen Wi-Fi Bluetooth Launcher Touch Apps Updates User "Date & Time" System
+expect_rows Screen Theme Wi-Fi Bluetooth Launcher Touch Apps Updates User "Date & Time" System
 # root: Up from Screen wraps to System, Date & Time, User, Updates
 key UP
 key UP

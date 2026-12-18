@@ -31,6 +31,7 @@
 #include "cp0_ui_metrics.h"
 #include "cp0_ui_metrics_lvgl.h"
 #include "cp0_ui_roller.h"
+#include "cp0_ui_theme.h"
 #include "cp0_ui_widgets.hpp"
 #include "lvgl/lvgl.h"
 #include "native_ui.hpp"
@@ -204,7 +205,7 @@ void field_demo_open()
     native_ui::begin_page(true, false);
     d.screen = lv_obj_create(nullptr);
     lv_obj_remove_style_all(d.screen);
-    lv_obj_set_style_bg_color(d.screen, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_color(d.screen, lv_color_hex(cp0_ui_theme()->bg), 0); /* Dark: 0x000000, as before */
     lv_obj_set_style_bg_opa(d.screen, LV_OPA_COVER, 0);
     cp0_ui_roller_page_t &layout = d.layout;
     cp0_ui_roller_page(cp0_ui_metrics_get(), cp0::ui::status_strip_left(), &layout);

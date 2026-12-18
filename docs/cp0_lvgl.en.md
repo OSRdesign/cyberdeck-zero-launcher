@@ -202,6 +202,45 @@ launcher publishes `input.state` again); `hand_changed()` / `gate_changed()` whe
 `band_input()`, `keyboard_instead()`, `active()`, `shown()`. Its rule is pure C (`cp0_zone_host_*` in `cp0_zone.h`,
 `tests/test_zone.c`); without the band, or on SDL, it does nothing.
 
+### Colour themes (`include/cp0_ui_theme.h`; report 067)
+
+The launcher's palettes: a built-in table of four themes, one active. Plain C99, no LVGL, constant data
+(`src/cp0_ui_theme.c`).
+
+```c
+const cp0_ui_theme_t *cp0_ui_theme(void);       // the active theme, never NULL; Dark until set
+int cp0_ui_theme_set(int id);                    // returns the id applied; an unknown id applies Dark
+int cp0_ui_theme_id(void);
+int cp0_ui_theme_count(void);                    // 4
+const cp0_ui_theme_t *cp0_ui_theme_by_id(int id); // an unknown id gives Dark
+const char *cp0_ui_theme_name(int id);           // "Dark", "Light", "High contrast", "Green terminal"
+uint32_t cp0_ui_theme_mix(uint32_t a, uint32_t b, int pct); // the derivation rule's mix
+```
+
+| Id | Theme |
+|---|---|
+| 0 `CP0_UI_THEME_DARK` | today's look, the default |
+| 1 `CP0_UI_THEME_LIGHT` | light grounds, dark text |
+| 2 `CP0_UI_THEME_HIGH_CONTRAST` | black ground, white text and lines, saturated states |
+| 3 `CP0_UI_THEME_GREEN_TERMINAL` | black ground, green text, amber warn |
+
+`cp0_ui_theme_t` holds only `uint32_t` 0xRRGGBB values (for `lv_color_hex()`): 12 core tokens (`bg`, `surface`,
+`line`, `text`, `text_muted`, `title`, `accent`, `selection`, `button`, `ok`, `warn`, `error`), then derived fields
+named by role (`surface_tile`, `primary`, `text_body`, `placeholder`, `toast_bg`, `strip_glyph`, the Quick controls
+state buttons, the low-battery alert, the writing zone, ...; the header comments each one with Dark's value and its
+users). Draw from a role, never from a literal.
+
+- Dark holds today's exact values, core and derived, so a widget that reads the theme draws the same pixels as
+  before. The public `CP0_*_RGB` macros (`cp0_ui_list.h`, `cp0_ui_osk.h`, `cp0_ui_roller.h`, `cp0_zone.h`) stay and
+  equal Dark's fields.
+- The other themes give the 12 core tokens; every derived field is computed from them by one rule table
+  (`CP0_UI_THEME_DERIVE` in `src/cp0_ui_theme.c`: a mix of two core tokens, or a token itself).
+- Applied at start: the launcher calls `cp0_ui_theme_set()` once, before it builds a screen; a change of the setting
+  restarts the launcher (no live switching). An app that never calls it draws Dark.
+- `tests/test_ui_theme.c`: Dark against the macros and today's literals, every field filled in every theme, and WCAG
+  contrast floors: `text` on `bg` and on `surface` and `text_muted` on `bg` at least 4.5:1 (High contrast 7:1),
+  `accent` / `ok` / `warn` / `error` on `bg` at least 3:1 (High contrast 4.5:1). A new theme must pass them.
+
 ## Public C ABI
 
 Declarations are in `include/cp0_lvgl_app.h` and `include/hal_lvgl_bsp.h`. Unless noted otherwise, 0 means success and a negative value means failure.

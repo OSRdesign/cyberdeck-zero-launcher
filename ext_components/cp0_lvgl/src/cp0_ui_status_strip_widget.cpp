@@ -12,6 +12,7 @@
 #include "cp0_app_contract.h"
 #include "cp0_ui_metrics_lvgl.h"
 #include "cp0_ui_status_strip.h"
+#include "cp0_ui_theme.h"
 
 #if defined(__linux__) && !defined(HAL_PLATFORM_SDL)
 #include "cp0_lvgl_app.h"
@@ -26,19 +27,15 @@
 
 namespace cp0 {
 namespace ui {
-namespace {
 
-constexpr uint32_t kGold = 0xF0B400; /* the home grid's title */
-
-} // namespace
-
+/* The page title in the theme's title colour (the home grid's title). */
 lv_obj_t *add_title(lv_obj_t *parent, const char *text)
 {
     const cp0_ui_shell_t &s = cp0_ui_metrics_get()->shell;
     lv_obj_t *title = lv_label_create(parent);
     lv_label_set_text(title, text ? text : "");
     lv_obj_set_style_text_font(title, cp0_ui_font_px(s.title_px), 0);
-    lv_obj_set_style_text_color(title, lv_color_hex(kGold), 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(cp0_ui_theme()->title), 0);
     lv_obj_align(title, LV_ALIGN_TOP_LEFT, s.title_x, s.title_y);
     return title;
 }
@@ -74,6 +71,20 @@ cp0_statusbar_t *renderer()
         return cp0_statusbar_create(text.c_str(), icon.c_str());
     }();
     return bar;
+}
+
+/* The strip's colours: the renderer's own (cp0_statusbar.h) with the glyphs on the strip's ground in the active theme's
+ * (report 067 T3, owner decision: the strip follows the theme by glyph colour only). Themed: the battery and the SSH
+ * blink phase (strip_glyph, the theme's text; Dark #FFFFFF) and the Bluetooth idle glyph (line / text_muted mix at 33 %,
+ * Dark exactly #5A5A5A). Fixed: the pill and the clock digits on it (white), the bars, the "connected" blue. */
+cp0_statusbar_colors_t strip_colors()
+{
+    cp0_statusbar_colors_t colors;
+    cp0_statusbar_colors_default(&colors);
+    const cp0_ui_theme_t *theme = cp0_ui_theme();
+    colors.glyph = theme->strip_glyph;
+    colors.glyph_idle = cp0_ui_theme_mix(theme->line, theme->text_muted, 33);
+    return colors;
 }
 
 } // namespace
@@ -132,6 +143,9 @@ StatusStrip::StatusStrip(lv_obj_t *parent, StatusSource source) : parent_(parent
 
     clock_timer_ = lv_timer_create(clock_timer_cb, 1000, this);
     status_timer_ = lv_timer_create(status_timer_cb, 2000, this);
+    // a forced first draw (nothing shown yet): it takes the theme's colours, which are fixed from then on (a theme
+    // change restarts the launcher), so the later redraws may skip on an unchanged state
+    drawn_ = false;
     clock_tick();
     refresh();
     live_strips().push_back(this);
@@ -198,7 +212,8 @@ void StatusStrip::redraw()
     drawn.ssh_active = 0;
     if (drawn_ && std::memcmp(&drawn, &shown_, sizeof(drawn)) == 0) return;
     std::fill(pixels_.begin(), pixels_.end(), 0u);
-    cp0_statusbar_render_scaled(bar, pixels_.data(), width_, width_, 0, top_, 0, &drawn, pct_);
+    const cp0_statusbar_colors_t colors = strip_colors();
+    cp0_statusbar_render_colored(bar, pixels_.data(), width_, width_, 0, top_, 0, &drawn, pct_, &colors);
     shown_ = drawn;
     drawn_ = true;
     lv_obj_invalidate(canvas_);

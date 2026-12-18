@@ -22,6 +22,7 @@
 #include "cp0_ui_metrics.h"
 #include "cp0_ui_metrics_lvgl.h"
 #include "cp0_ui_roller.h"
+#include "cp0_ui_theme.h"
 #include "cp0_ui_widgets.hpp"
 #include "input_keys.h"
 #include "keyboard_input.h"
@@ -37,19 +38,10 @@ using multitask::kItemCloseAll;
 using multitask::kItemHome;
 using multitask::kSwitcherSlots;
 
-constexpr uint32_t kGround = 0x000000;
-constexpr uint32_t kCard = 0x1E1E1E;        /* the home tile's ground ... */
-constexpr uint32_t kCardBorder = 0x3A3A3A;  /* ... its border ... */
-constexpr uint32_t kCardPressed = 0x33414D; /* ... pressed (touch) ... */
-constexpr uint32_t kSelect = 0x2D9CDB;      /* ... and the keyboard selection */
-constexpr uint32_t kKey = 0x2A2A2A;         /* the toolbar keys / dialog buttons */
-constexpr uint32_t kKeyPressed = 0x2D9CDB;
-constexpr uint32_t kCloseKey = 0x2E2E32;    /* the X key (mockup) */
-constexpr uint32_t kText = 0xF2F2F2;
-constexpr uint32_t kMuted = 0x9B9BA1;
-constexpr uint32_t kGreen = 0x35C25A;
-constexpr uint32_t kAmber = 0xE7A31A;
-constexpr uint32_t kDanger = 0xFF8A8E;
+/* Colours: the active theme (cp0_ui_theme.h), read when an object is created: bg (the ground), surface_tile / line /
+ * tile_pressed / accent (the home tile's ground, border, press and keyboard selection), button / accent (the toolbar
+ * keys / dialog buttons, pressed), switcher_close_key (the X key), text_switcher, switcher_muted, resident /
+ * switcher_warn (the state dots), destructive (the closing actions). */
 constexpr int kBorder = 2;                  /* the mockup's card border, also the selection's */
 constexpr int kGapMmX10 = 11;               /* 12 px on the deck */
 constexpr int kInsetMmX10 = 14;             /* 16 px */
@@ -90,7 +82,7 @@ lv_obj_t *black_screen()
     lv_display_set_default(previous);
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_CLICK_FOCUSABLE);
-    lv_obj_set_style_bg_color(screen, lv_color_hex(kGround), 0);
+    lv_obj_set_style_bg_color(screen, lv_color_hex(cp0_ui_theme()->bg), 0);
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(screen, 0, 0);
     lv_obj_set_style_pad_all(screen, 0, 0);
@@ -101,11 +93,11 @@ lv_obj_t *black_screen()
 uint32_t tone_rgb(CardTone tone)
 {
     switch (tone) {
-    case CardTone::Green: return kGreen;
-    case CardTone::Grey: return kMuted;
-    case CardTone::Amber: return kAmber;
+    case CardTone::Green: return cp0_ui_theme()->resident;
+    case CardTone::Grey: return cp0_ui_theme()->switcher_muted;
+    case CardTone::Amber: return cp0_ui_theme()->switcher_warn;
     }
-    return kMuted;
+    return cp0_ui_theme()->switcher_muted;
 }
 
 /* The Cardputer keyboard's F / X / Z / C as arrows, as the home grid reads them */
@@ -192,6 +184,7 @@ SwitcherScreen::SwitcherScreen(SwitcherEvents events) : events_(std::move(events
 
     const int button_w = card_w_;
     const int text_px = m.text_px[CP0_TEXT_BODY];
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     const auto add_button = [&](const char *text, int x, bool danger) {
         lv_obj_t *button = lv_button_create(screen_);
         if (lv_obj_get_group(button)) lv_group_remove_obj(button); /* the screen's own keys move the selection */
@@ -199,18 +192,18 @@ SwitcherScreen::SwitcherScreen(SwitcherEvents events) : events_(std::move(events
         lv_obj_set_pos(button, x, bar_y_);
         lv_obj_set_size(button, button_w, bar_h_);
         lv_obj_set_style_radius(button, layout.esc_radius, 0);
-        lv_obj_set_style_bg_color(button, lv_color_hex(kKey), 0);
+        lv_obj_set_style_bg_color(button, lv_color_hex(theme.button), 0);
         lv_obj_set_style_bg_opa(button, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(button, lv_color_hex(kKeyPressed), LV_STATE_PRESSED);
+        lv_obj_set_style_bg_color(button, lv_color_hex(theme.accent_fill), LV_STATE_PRESSED);
         lv_obj_set_style_shadow_width(button, 0, 0);
         lv_obj_set_style_outline_width(button, 0, 0);
-        lv_obj_set_style_border_color(button, lv_color_hex(kSelect), 0);
+        lv_obj_set_style_border_color(button, lv_color_hex(theme.accent), 0);
         lv_obj_set_style_border_width(button, 0, 0);
         lv_obj_add_event_cb(button, button_event_cb, LV_EVENT_CLICKED, this);
         lv_obj_t *label = lv_label_create(button);
         lv_label_set_text(label, text);
         lv_obj_set_style_text_font(label, text_font(text_px, true), 0);
-        lv_obj_set_style_text_color(label, lv_color_hex(danger ? kDanger : kText), 0);
+        lv_obj_set_style_text_color(label, lv_color_hex(danger ? theme.destructive : theme.text_switcher), 0);
         lv_obj_center(label);
         return button;
     };
@@ -243,7 +236,7 @@ void SwitcherScreen::build_slot(int index)
     lv_obj_set_style_pad_all(s.card, 0, 0);
     lv_obj_set_style_shadow_width(s.card, 0, 0);
     lv_obj_set_style_border_width(s.card, kBorder, 0);
-    lv_obj_set_style_bg_color(s.card, lv_color_hex(kCardPressed), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(s.card, lv_color_hex(cp0_ui_theme()->tile_pressed), LV_STATE_PRESSED);
     lv_obj_set_user_data(s.card, reinterpret_cast<void *>(static_cast<intptr_t>(index)));
     lv_obj_add_event_cb(s.card, card_event_cb, LV_EVENT_CLICKED, this);
 
@@ -272,7 +265,7 @@ void SwitcherScreen::build_slot(int index)
         lv_label_set_long_mode(*line, LV_LABEL_LONG_MODE_DOTS);
         lv_obj_remove_flag(*line, LV_OBJ_FLAG_SCROLLABLE); /* dots: not scrollable (cp0_ui_page.cpp's caption) */
         lv_obj_set_style_text_font(*line, name_font_, 0);
-        lv_obj_set_style_text_color(*line, lv_color_hex(kText), 0);
+        lv_obj_set_style_text_color(*line, lv_color_hex(cp0_ui_theme()->text_switcher), 0);
     }
 
     s.dot = plain(s.card);
@@ -285,7 +278,7 @@ void SwitcherScreen::build_slot(int index)
     lv_label_set_long_mode(s.state, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_remove_flag(s.state, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_text_font(s.state, state_font, 0);
-    lv_obj_set_style_text_color(s.state, lv_color_hex(kMuted), 0);
+    lv_obj_set_style_text_color(s.state, lv_color_hex(cp0_ui_theme()->switcher_muted), 0);
 
     /* the X: a TARGET square in the corner takes the touch; the key drawn inside it is the mockup's smaller one */
     s.close = plain(s.card);
@@ -300,13 +293,13 @@ void SwitcherScreen::build_slot(int index)
     lv_obj_set_size(s.close_key, key, key);
     lv_obj_set_pos(s.close_key, target_ - key_inset - key, key_inset);
     lv_obj_set_style_radius(s.close_key, key * 12 / 56, 0);
-    lv_obj_set_style_bg_color(s.close_key, lv_color_hex(kCloseKey), 0);
+    lv_obj_set_style_bg_color(s.close_key, lv_color_hex(cp0_ui_theme()->switcher_close_key), 0);
     lv_obj_set_style_bg_opa(s.close_key, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(s.close_key, lv_color_hex(kKeyPressed), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(s.close_key, lv_color_hex(cp0_ui_theme()->accent_fill), LV_STATE_PRESSED);
     lv_obj_t *glyph = lv_label_create(s.close_key);
     lv_label_set_text(glyph, LV_SYMBOL_CLOSE);
     lv_obj_set_style_text_font(glyph, cp0_ui_font_px(name_px), 0);
-    lv_obj_set_style_text_color(glyph, lv_color_hex(kMuted), 0);
+    lv_obj_set_style_text_color(glyph, lv_color_hex(cp0_ui_theme()->switcher_muted), 0);
     lv_obj_center(glyph);
 
     /* a free slot: a dashed frame (straight dashes; the corners stay open where the cards are rounded) */
@@ -323,7 +316,7 @@ void SwitcherScreen::build_slot(int index)
         lv_obj_remove_flag(line, LV_OBJ_FLAG_CLICKABLE);
         lv_line_set_points(line, s.dash_points[static_cast<std::size_t>(i)].data(), 2);
         lv_obj_set_pos(line, 0, 0);
-        lv_obj_set_style_line_color(line, lv_color_hex(kCardBorder), 0);
+        lv_obj_set_style_line_color(line, lv_color_hex(cp0_ui_theme()->line), 0);
         lv_obj_set_style_line_width(line, kBorder, 0);
         lv_obj_set_style_line_dash_width(line, kDash, 0);
         lv_obj_set_style_line_dash_gap(line, kDashGap, 0);
@@ -333,7 +326,7 @@ void SwitcherScreen::build_slot(int index)
     lv_obj_remove_flag(s.room, LV_OBJ_FLAG_CLICKABLE);
     lv_label_set_text(s.room, "Room for one more");
     lv_obj_set_style_text_font(s.room, state_font, 0);
-    lv_obj_set_style_text_color(s.room, lv_color_hex(kMuted), 0);
+    lv_obj_set_style_text_color(s.room, lv_color_hex(cp0_ui_theme()->switcher_muted), 0);
     lv_obj_center(s.room);
 }
 
@@ -357,7 +350,7 @@ void SwitcherScreen::fill_slot(int index)
     }
     const CardView &c = cards_[static_cast<std::size_t>(index)];
     lv_obj_add_flag(s.card, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_bg_color(s.card, lv_color_hex(kCard), 0);
+    lv_obj_set_style_bg_color(s.card, lv_color_hex(cp0_ui_theme()->surface_tile), 0);
     lv_obj_set_style_bg_opa(s.card, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(s.card, kBorder, 0);
     if (c.icon != s.icon_src) {
@@ -433,10 +426,11 @@ void SwitcherScreen::select(int item)
 
 void SwitcherScreen::style_selection()
 {
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     for (int i = 0; i < kSwitcherSlots; ++i) {
         Slot &s = slots_[static_cast<std::size_t>(i)];
         if (i >= card_count()) continue;
-        lv_obj_set_style_border_color(s.card, lv_color_hex(i == selected_ ? kSelect : kCardBorder), 0);
+        lv_obj_set_style_border_color(s.card, lv_color_hex(i == selected_ ? theme.accent : theme.line), 0);
     }
     lv_obj_set_style_border_width(home_, selected_ == kItemHome ? kBorder : 0, 0);
     lv_obj_set_style_border_width(close_all_, selected_ == kItemCloseAll ? kBorder : 0, 0);

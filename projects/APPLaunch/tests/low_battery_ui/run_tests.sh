@@ -86,7 +86,7 @@ while IFS= read -r -d '' source; do
     compile "$source" "$object"
 done < <(find "$lvgl/src" -type f -name '*.c' ! -name lv_sdl_keyboard.c -print0)
 
-for name in cp0_keyboard_queue cp0_keyboard_text cp0_esc_state; do
+for name in cp0_keyboard_queue cp0_keyboard_text cp0_esc_state cp0_ui_theme; do
     object="$build_dir/cp0/$name.o"
     objects+=("$object")
     compile "$component/src/$name.c" "$object"

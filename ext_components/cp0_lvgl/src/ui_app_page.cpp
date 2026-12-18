@@ -9,6 +9,7 @@
 #include "cp0_pointer_lifecycle.hpp"
 #include "cp0_status_lifecycle.hpp"
 #include "cp0_status_component_contract.hpp"
+#include "cp0_ui_theme.h"
 #include "hal_lvgl_bsp.h"
 
 #include <atomic>
@@ -53,7 +54,7 @@ lv_obj_t *get_release_fallback_screen(lv_display_t *display)
     release_fallback_display = display;
     lv_obj_add_event_cb(release_fallback_screen, release_fallback_delete_cb,
                         LV_EVENT_DELETE, nullptr);
-    lv_obj_set_style_bg_color(release_fallback_screen, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_color(release_fallback_screen, lv_color_hex(cp0_ui_theme()->bg), 0); /* the screen ground */
     lv_obj_set_style_bg_opa(release_fallback_screen, LV_OPA_COVER, 0);
     return release_fallback_screen;
 }
@@ -209,7 +210,7 @@ void AppPageRoot::create_base_ui()
     lv_obj_add_event_cb(root_screen_, screen_delete_cb, LV_EVENT_DELETE, this);
     lv_obj_clear_flag(root_screen_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_pad_all(root_screen_, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(root_screen_, lv_color_hex(0x000000),
+    lv_obj_set_style_bg_color(root_screen_, lv_color_hex(cp0_ui_theme()->bg), /* the screen ground */
                               LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(root_screen_, LV_OPA_COVER,
                             LV_PART_MAIN | LV_STATE_DEFAULT);

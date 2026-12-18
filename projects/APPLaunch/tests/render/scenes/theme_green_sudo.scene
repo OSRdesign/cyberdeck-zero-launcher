@@ -1,0 +1,18 @@
+# Launcher themes step 1 (report 067 T6): the sudo prompt after a wrong password, a physical keyboard in the Green terminal theme. Review only (contact sheets, no golden), the five
+# default sizes. Theme 3 is applied at boot as main.cpp does (scene command "theme").
+title theme Green terminal: sudo
+review
+theme 3
+env APPLAUNCH_DEV 0
+env APPLAUNCH_OSK auto
+keyboards 1
+apps Settings CLI SSH Calculator
+clock 20:30
+wifi 70
+bt on
+home
+launch Settings
+sudoprompt open
+type secret
+sudoprompt wrong
+shot theme_green_sudo

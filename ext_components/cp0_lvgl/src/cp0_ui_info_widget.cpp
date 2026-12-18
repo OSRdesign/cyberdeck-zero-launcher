@@ -8,6 +8,7 @@
 #include "cp0_ui_widgets.hpp"
 
 #include "cp0_ui_metrics_lvgl.h"
+#include "cp0_ui_theme.h"
 
 #include <algorithm>
 #include <utility>
@@ -15,9 +16,6 @@
 namespace cp0 {
 namespace ui {
 namespace {
-
-constexpr uint32_t kText = 0xE0E0E0;      /* today's info pages' body text */
-constexpr uint32_t kScrollbar = 0x555555;
 
 RollerEvents info_events(std::function<void()> back)
 {
@@ -87,7 +85,7 @@ TextBlock::TextBlock(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, const
     lv_obj_set_scroll_dir(box_, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(box_, LV_SCROLLBAR_MODE_AUTO);
     lv_obj_set_style_width(box_, std::max(3, layout_.gap / 3), LV_PART_SCROLLBAR);
-    lv_obj_set_style_bg_color(box_, lv_color_hex(kScrollbar), LV_PART_SCROLLBAR);
+    lv_obj_set_style_bg_color(box_, lv_color_hex(cp0_ui_theme()->scrollbar), LV_PART_SCROLLBAR);
     lv_obj_set_style_bg_opa(box_, LV_OPA_COVER, LV_PART_SCROLLBAR);
     lv_obj_set_style_radius(box_, LV_RADIUS_CIRCLE, LV_PART_SCROLLBAR);
     lv_obj_remove_flag(box_, LV_OBJ_FLAG_SCROLL_ELASTIC);
@@ -99,7 +97,7 @@ TextBlock::TextBlock(lv_obj_t *parent, const cp0_ui_roller_page_t &layout, const
     lv_obj_set_width(label_, lv_pct(100));
     lv_label_set_long_mode(label_, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_style_text_font(label_, font, 0);
-    lv_obj_set_style_text_color(label_, lv_color_hex(kText), 0);
+    lv_obj_set_style_text_color(label_, lv_color_hex(cp0_ui_theme()->text_body), 0); /* the info pages' body text */
     lv_obj_remove_flag(label_, LV_OBJ_FLAG_CLICKABLE);
     lv_label_set_text(label_, text.c_str());
 }

@@ -167,7 +167,8 @@ int cp0_ui_list_step(const cp0_ui_list_kind_t *kinds, int count, int index, int 
  * (value_w > 0). The value is never cut: it takes up to row_w - 2 inset, the label what is left (at least 0). */
 int cp0_ui_list_label_w(int row_w, int inset, int gap, int value_w);
 
-/* The colour of a value of that tone (0xRRGGBB). */
+/* The colour of a value of that tone (0xRRGGBB), from the active theme (cp0_ui_theme.h; Dark: the macros above). The
+ * affordance colours below come from it too. */
 unsigned cp0_ui_list_tone_rgb(cp0_ui_list_tone_t tone);
 
 /* ---- row affordances (see the top of this file). An unknown value counts as UNSPECIFIED. */

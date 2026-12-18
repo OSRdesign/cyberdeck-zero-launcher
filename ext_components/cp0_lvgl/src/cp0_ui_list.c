@@ -6,6 +6,8 @@
 
 #include "cp0_ui_list.h"
 
+#include "cp0_ui_theme.h"
+
 #include <stddef.h>
 
 static int imin(int a, int b) { return a < b ? a : b; }
@@ -187,14 +189,16 @@ int cp0_ui_list_label_w(int row_w, int inset, int gap, int value_w)
     return imax(0, room - imin(value_w, room) - imax(0, gap));
 }
 
+/* The colours below come from the active theme (cp0_ui_theme.h); Dark's equal the CP0_UI_LIST_*_RGB macros. */
 unsigned cp0_ui_list_tone_rgb(cp0_ui_list_tone_t tone)
 {
+    const cp0_ui_theme_t *t = cp0_ui_theme();
     switch (tone) {
-    case CP0_UI_LIST_TONE_OK: return CP0_UI_LIST_OK_RGB;
-    case CP0_UI_LIST_TONE_WARN: return CP0_UI_LIST_WARN_RGB;
-    case CP0_UI_LIST_TONE_BAD: return CP0_UI_LIST_BAD_RGB;
-    case CP0_UI_LIST_TONE_MUTED: return CP0_UI_LIST_MUTED_RGB;
-    default: return CP0_UI_LIST_VALUE_RGB;
+    case CP0_UI_LIST_TONE_OK: return t->ok;            /* CP0_UI_LIST_OK_RGB */
+    case CP0_UI_LIST_TONE_WARN: return t->warn;        /* CP0_UI_LIST_WARN_RGB */
+    case CP0_UI_LIST_TONE_BAD: return t->error;        /* CP0_UI_LIST_BAD_RGB */
+    case CP0_UI_LIST_TONE_MUTED: return t->text_muted; /* CP0_UI_LIST_MUTED_RGB */
+    default: return t->value;                          /* CP0_UI_LIST_VALUE_RGB */
     }
 }
 
@@ -212,22 +216,23 @@ int cp0_ui_list_has_dot(cp0_ui_list_affordance_t affordance)
 
 unsigned cp0_ui_list_label_rgb(cp0_ui_list_affordance_t affordance)
 {
-    (void)affordance; /* every item's label is white: an action says itself by its dot */
-    return CP0_UI_LIST_TEXT_RGB;
+    (void)affordance; /* every item's label is the text colour (white): an action says itself by its dot */
+    return cp0_ui_theme()->text; /* CP0_UI_LIST_TEXT_RGB */
 }
 
 unsigned cp0_ui_list_dot_rgb(cp0_ui_list_affordance_t affordance)
 {
     switch (affordance) {
-    case CP0_UI_LIST_AFFORDANCE_ACTION: return CP0_UI_LIST_DOT_IDLE_RGB;
-    case CP0_UI_LIST_AFFORDANCE_ACTION_RUNNING: return CP0_UI_LIST_DOT_RUNNING_RGB;
+    case CP0_UI_LIST_AFFORDANCE_ACTION: return cp0_ui_theme()->text;               /* CP0_UI_LIST_DOT_IDLE_RGB */
+    case CP0_UI_LIST_AFFORDANCE_ACTION_RUNNING: return cp0_ui_theme()->accent_dot; /* CP0_UI_LIST_DOT_RUNNING_RGB */
     default: return 0;
     }
 }
 
 unsigned cp0_ui_list_value_rgb(cp0_ui_list_tone_t tone, cp0_ui_list_affordance_t affordance)
 {
-    if (affordance == CP0_UI_LIST_AFFORDANCE_INFO && tone == CP0_UI_LIST_TONE_NORMAL) return CP0_UI_LIST_MUTED_RGB;
+    if (affordance == CP0_UI_LIST_AFFORDANCE_INFO && tone == CP0_UI_LIST_TONE_NORMAL)
+        return cp0_ui_theme()->text_muted; /* CP0_UI_LIST_MUTED_RGB */
     return cp0_ui_list_tone_rgb(tone);
 }
 

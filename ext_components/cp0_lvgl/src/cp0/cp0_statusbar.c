@@ -21,7 +21,6 @@
 #define PILL_H 40
 #define PILL_RADIUS 10
 #define EDGE 16                 /* distance of the pill from the right edge */
-#define PILL_COLOR 0x8A5A2Bu    /* kClockBg */
 #define WIFI_W 44
 #define WIFI_H 30
 #define WIFI_GAP 16
@@ -32,21 +31,18 @@
 #define BT_GAP 16
 #define BT_Y_OFFSET 4           /* glyph label top = pill top + 4 (12 when the pill is at 8) */
 #define FONT_PX 28
-#define BAR_ON 0x33CC33u        /* kBarOn */
-#define BAR_OFF 0x4D4D4Du       /* kBarOff */
-#define BT_CONNECTED 0x3B9DFFu  /* kBtConnected */
-#define BT_IDLE 0x5A5A5Au       /* kBtIdle */
+/* colours: cp0_statusbar_colors_t, CP0_STATUSBAR_COLORS_DEFAULT in cp0_statusbar.h (kClockBg, kBarOn, kBarOff,
+ * kBtConnected, kBtIdle and the clock's white) */
 #define BT_CODEPOINT 0xF293     /* LV_SYMBOL_BLUETOOTH */
 /* ---- the battery (decision X12): fits in the 320 px strip left of the Bluetooth glyph's place, "100%" included */
 #define BATT_GAP 12             /* between the battery and the Bluetooth glyph's place */
 #define BATT_TEXT_GAP 3         /* between the percentage and the level glyph */
 #define BATT_TEXT_PX 18         /* the percentage: the caption size beside the 28 px clock */
-#define BATT_COLOR 0xFFFFFFu    /* the clock's text; BAR_ON while charging */
 /* ---- the SSH indicator (2026-10-30): the leftmost slot, colours of the strip's own (no new colour) */
 #define SSH_CODEPOINT 0xF120    /* Font Awesome 5 Solid "terminal" (">_"), in the icon font the strip loads */
 #define SSH_GAP BATT_GAP        /* between it and the battery's level glyph, or the Bluetooth glyph's place */
-#define SSH_IDLE BT_CONNECTED   /* a session: the strip's "connected" blue */
-#define SSH_BRIGHT BATT_COLOR   /* traffic: the blink's other phase, the clock's white */
+/* SSH glyph: a session in the strip's "connected" blue, traffic's blink phase in the clock's white (colors.connected,
+ * colors.glyph) */
 
 static const int kBarHeights[4] = {9, 15, 21, 28};
 static const int kBarThresholds[4] = {1, 30, 60, 80};
@@ -292,11 +288,21 @@ static int icon_advance(cp0_statusbar_t *bar, unsigned long codepoint)
 /* Scales a design pixel value by pct percent (exact at 100). */
 #define SC(v) (((v) * pct + 50) / 100)
 
-void cp0_statusbar_render_scaled(cp0_statusbar_t *bar, uint32_t *argb, int width, int stride_px,
-                                 int shift_left, int top, int backing_alpha, const cp0_statusbar_state_t *state,
-                                 int pct)
+void cp0_statusbar_colors_default(cp0_statusbar_colors_t *colors)
+{
+    if (!colors) return;
+    const cp0_statusbar_colors_t defaults = CP0_STATUSBAR_COLORS_DEFAULT;
+    *colors = defaults;
+}
+
+void cp0_statusbar_render_colored(cp0_statusbar_t *bar, uint32_t *argb, int width, int stride_px,
+                                  int shift_left, int top, int backing_alpha, const cp0_statusbar_state_t *state,
+                                  int pct, const cp0_statusbar_colors_t *colors)
 {
     if (!bar || !argb || !state) return;
+    cp0_statusbar_colors_t col;
+    if (colors) col = *colors;
+    else cp0_statusbar_colors_default(&col);
     if (pct < 25 || pct > 100) pct = 100;
     if (pct != 100) {
         FT_Set_Pixel_Sizes(bar->text_face, 0, SC(FONT_PX));
@@ -335,7 +341,7 @@ void cp0_statusbar_render_scaled(cp0_statusbar_t *bar, uint32_t *argb, int width
     }
 
     /* clock pill with the time centred like an lv_label (line height = ascender - descender) */
-    round_rect(argb, width, stride_px, pill_x, pill_y, pill_w, pill_h, SC(PILL_RADIUS), PILL_COLOR, 255);
+    round_rect(argb, width, stride_px, pill_x, pill_y, pill_w, pill_h, SC(PILL_RADIUS), col.pill, 255);
     const FT_Size_Metrics *m = &bar->text_face->size->metrics;
     const int ascent = (int)((m->ascender + 63) >> 6);
     const int descent = (int)((-m->descender + 63) >> 6);
@@ -343,13 +349,13 @@ void cp0_statusbar_render_scaled(cp0_statusbar_t *bar, uint32_t *argb, int width
     const int baseline = pill_y + (pill_h - line_height) / 2 + ascent;
     int pen = pill_x + (pill_w - text_advance(bar->text_face, state->clock)) / 2;
     for (const char *c = state->clock; *c; ++c)
-        pen += draw_glyph(bar->text_face, (unsigned char)*c, argb, width, stride_px, pen, baseline, 0xFFFFFFu);
+        pen += draw_glyph(bar->text_face, (unsigned char)*c, argb, width, stride_px, pen, baseline, col.clock);
 
     /* Wi-Fi bars */
     for (int i = 0; i < 4; ++i) {
         const int on = state->wifi_up && state->wifi_pct >= kBarThresholds[i];
         round_rect(argb, width, stride_px, wifi_x + i * SC(BAR_PITCH), wifi_y + SC(WIFI_H) - SC(kBarHeights[i]), SC(BAR_W),
-                   SC(kBarHeights[i]), SC(BAR_RADIUS), on ? BAR_ON : BAR_OFF, 255);
+                   SC(kBarHeights[i]), SC(BAR_RADIUS), on ? col.bar_on : col.bar_off, 255);
     }
 
     /* Bluetooth glyph: right edge at bt_right, same baseline as the clock text (an lv_label at the pill's row) */
@@ -358,13 +364,13 @@ void cp0_statusbar_render_scaled(cp0_statusbar_t *bar, uint32_t *argb, int width
             const int advance = (int)(bar->icon_face->glyph->advance.x >> 6);
             const int label_top = pill_y + SC(BT_Y_OFFSET);
             draw_glyph(bar->icon_face, BT_CODEPOINT, argb, width, stride_px, bt_right - advance, label_top + ascent,
-                       state->bt_connected ? BT_CONNECTED : BT_IDLE);
+                       state->bt_connected ? col.connected : col.glyph_idle);
         }
     }
 
     /* Battery: the level glyph on the Bluetooth glyph's baseline, the percentage's digits centred on the glyph */
     if (has_battery) {
-        const uint32_t rgb = state->battery_charging ? BAR_ON : BATT_COLOR;
+        const uint32_t rgb = state->battery_charging ? col.bar_on : col.glyph;
         const int icon_baseline = pill_y + SC(BT_Y_OFFSET) + ascent;
         int middle = icon_baseline - SC(11);
         if (FT_Load_Char(bar->icon_face, battery.glyph, FT_LOAD_DEFAULT) == 0) {
@@ -387,11 +393,18 @@ void cp0_statusbar_render_scaled(cp0_statusbar_t *bar, uint32_t *argb, int width
     /* SSH indicator: the terminal glyph on the Bluetooth glyph's baseline */
     if (has_ssh)
         draw_glyph(bar->icon_face, SSH_CODEPOINT, argb, width, stride_px, ssh_x, pill_y + SC(BT_Y_OFFSET) + ascent,
-                   state->ssh_bright ? SSH_BRIGHT : SSH_IDLE);
+                   state->ssh_bright ? col.glyph : col.connected);
     if (pct != 100) {
         FT_Set_Pixel_Sizes(bar->text_face, 0, FONT_PX);
         if (bar->icon_face) FT_Set_Pixel_Sizes(bar->icon_face, 0, FONT_PX);
     }
+}
+
+void cp0_statusbar_render_scaled(cp0_statusbar_t *bar, uint32_t *argb, int width, int stride_px,
+                                 int shift_left, int top, int backing_alpha, const cp0_statusbar_state_t *state,
+                                 int pct)
+{
+    cp0_statusbar_render_colored(bar, argb, width, stride_px, shift_left, top, backing_alpha, state, pct, NULL);
 }
 
 void cp0_statusbar_render(cp0_statusbar_t *bar, uint32_t *argb, int width, int stride_px,

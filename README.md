@@ -21,7 +21,7 @@ describes v0.10.12.
 
 - **Home grid** with clock, Wi-Fi and Bluetooth state. Move tiles where you want them.
 - **Quick controls**: Shutdown, Reboot, Wi-Fi and Bluetooth as four big buttons.
-- **Settings** by touch or keyboard: screen, Wi-Fi, Bluetooth, date and time, sound and battery where the board has them.
+- **Settings** by touch or keyboard: screen, theme, Wi-Fi, Bluetooth, date and time, sound and battery where the board has them.
 - **Your own apps**: install, update and remove apps from public GitHub repositories (Settings > Apps).
 - **Updates**: the launcher and the system's apt packages, from the device (Settings > Updates).
 - **Several apps open** at once, with an app switcher.
@@ -123,6 +123,13 @@ Tap a tile, or move with the arrows and press Enter. To move a tile, hold it for
 the arrows or tap another place; Enter drops it, Esc cancels. Settings > Launcher shows or hides the built-in tiles
 and has **Reset app order**. A terminal glyph in the status strip means someone is connected over SSH (Settings >
 System > SSH indicator turns it off).
+
+### Themes
+
+**Settings > Theme** shows the current theme and opens a list of four: Dark (the default), Light, High contrast and
+Green terminal. Picking another one asks "Restart the launcher?" and restarts it with the new colours. The launcher, its
+Settings and the status strip follow the theme; apps keep their own colours for now. More:
+[Colour themes](docs/cp0_lvgl.en.md#colour-themes-includecp0_ui_themeh-report-067).
 
 ### Quick controls
 

@@ -19,6 +19,7 @@ PREINSTALLED_MANIFEST = (ROOT / "APPLaunch/preinstalled-desktop-apps.tsv").read_
 
 EXPECTED_ROOT_ORDER = [
     "Screen",
+    "Theme",
     "Speaker",
     "Wi-Fi",
     "Ethernet",

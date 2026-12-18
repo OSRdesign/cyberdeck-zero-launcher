@@ -36,7 +36,9 @@
 #include "launch.h"
 #include "launcher_osk.hpp"
 #include "launcher_ssh.hpp"
+#include "launcher_theme.hpp"
 #include "launcher_zone.hpp"
+#include "cp0_ui_theme.h"
 #include "multitask/display_handoff.hpp"
 #include "multitask/switcher_model.hpp"
 #include "multitask/switcher_view.hpp"
@@ -592,6 +594,7 @@ struct Run {
     int ppmm = 0;
     bool ppmm_explicit = false; /* a scene's "ppmm N": the fake framebuffer reports it on every profile */
     bool booted = false;
+    int theme = -1; /* a scene's "theme N": applied at boot as main.cpp does, -1 = never applied (Dark) */
     std::string out_dir;
     std::string harness_dir;
     cp0_fb_out_t view{}; /* the same logical<->buffer mapping as the display manager */
@@ -1103,6 +1106,15 @@ void boot(Run &run)
     /* cp0_lvgl_run() + cp0_lvgl_init() order: LVGL, services, events, display, input. */
     lv_init();
     harness::install_services();
+    if (run.theme >= 0) {
+        /* main.cpp's setup: the stored theme (config key "theme", set by the scene's "theme N") applied after the
+         * services exist and before any screen is built (report 067 T6) */
+        const int applied = launcher_theme::apply_at_start();
+        if (applied != run.theme || cp0_ui_theme_id() != run.theme) {
+            std::fprintf(stderr, "[harness] theme %d not applied (got %d)\n", run.theme, applied);
+            std::exit(3);
+        }
+    }
     init_lvgl_event();
     if (!cp0_dpi_scaled_create() || !cp0_display_available()) {
         std::fprintf(stderr, "[harness] the display manager did not start\n");
@@ -1920,6 +1932,34 @@ bool run_line(Run &run, const Scene &scene, const Line &line)
         std::printf("expect_grid_scroll_same ok: %d\n", static_cast<int>(now));
         return true;
     }
+    if (cmd == "expect_ground") {
+        /* expect_ground (report 067 T6): the native screen's ground is the active theme's bg, in its style and as drawn
+         * (at least a tenth of the screen's pixels of that colour, within the RGB565 rounding) */
+        if (w.size() != 1) return fail(scene, line, "usage: expect_ground");
+        const uint32_t want = cp0_ui_theme()->bg;
+        settle(500);
+        lv_refr_now(nullptr);
+        const uint32_t style =
+            lv_color_to_u32(lv_obj_get_style_bg_color(lv_display_get_screen_active(cp0_display_native()), LV_PART_MAIN)) &
+            0xFFFFFF;
+        char have[8], need[8];
+        std::snprintf(have, sizeof(have), "%06X", static_cast<unsigned>(style));
+        std::snprintf(need, sizeof(need), "%06X", static_cast<unsigned>(want));
+        if (style != want) return fail(scene, line, std::string("expect_ground: screen ground ") + have + ", theme bg " + need);
+        const Image image = grab(run);
+        long hits = 0;
+        for (int y = 0; y < run.size.h; ++y)
+            for (int x = 0; x < run.size.w; ++x) {
+                const unsigned char *p = image.at(x, y);
+                if (std::abs(p[0] - int((want >> 16) & 0xFF)) <= 8 && std::abs(p[1] - int((want >> 8) & 0xFF)) <= 4 &&
+                    std::abs(p[2] - int(want & 0xFF)) <= 8)
+                    ++hits;
+            }
+        if (hits * 10 < long(run.size.w) * run.size.h)
+            return fail(scene, line, std::string("expect_ground: only ") + std::to_string(hits) + " px of " + need + " drawn");
+        std::printf("expect_ground ok: %s (%ld px)\n", need, hits);
+        return true;
+    }
     if (cmd == "expect_color") {
         /* expect_color TEXT RRGGBB: a visible label of the native screen shows TEXT, its text colour is RRGGBB and the
          * screen as drawn has pixels of that colour (within the RGB565 rounding) inside the label's box: a colour change
@@ -2342,6 +2382,14 @@ bool run_line(Run &run, const Scene &scene, const Line &line)
     if (cmd == "config") {
         if (w.size() != 3) return fail(scene, line, "usage: config KEY VALUE");
         harness::config_set(w[1], w[2]);
+        return true;
+    }
+    if (cmd == "theme") { /* report 067 T6: the launcher's colour theme, applied at boot through launcher_theme */
+        if (run.booted) return fail(scene, line, "theme must come before the first drawing command");
+        if (w.size() != 2 || w[1].size() != 1 || w[1][0] < '0' || w[1][0] >= '0' + cp0_ui_theme_count())
+            return fail(scene, line, "usage: theme N (0 Dark, 1 Light, 2 High contrast, 3 Green terminal)");
+        run.theme = w[1][0] - '0';
+        harness::config_set("theme", w[1]);
         return true;
     }
     if (cmd == "ntp") {

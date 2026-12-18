@@ -8,15 +8,15 @@
 
 #include "settings_wait_model.hpp"
 
+#include "cp0_ui_theme.h"
+
 namespace settings_wait {
 
 namespace {
 
-constexpr uint32_t kBorderRgb = 0x3A3A3A; /* the hold bar's track, the tiles' border */
-constexpr uint32_t kTrackRgb = 0x3A3A3A;
-constexpr uint32_t kFillRgb = 0x2D9CDB;   /* the accent, the progress bar's fill */
-constexpr uint32_t kTextRgb = 0xFFFFFF;
-constexpr uint32_t kMutedRgb = 0x8A929B;  /* the Apps page's grey */
+/* Colours: the active theme (cp0_ui_theme.h), read when the box is created: bg (its ground), line (its border and the
+ * bar's track: the hold bar's track, the tiles' border), accent (the bar's fill), text, text_note (the Apps page's
+ * grey). */
 
 lv_obj_t *add_label(lv_obj_t *parent, const lv_font_t *font, uint32_t rgb)
 {
@@ -35,6 +35,7 @@ lv_obj_t *add_label(lv_obj_t *parent, const lv_font_t *font, uint32_t rgb)
 
 WaitBox::WaitBox(lv_obj_t *parent, const BoxLook &look)
 {
+    const cp0_ui_theme_t &theme = *cp0_ui_theme();
     box_ = lv_obj_create(parent);
     lv_obj_remove_style_all(box_);
     if (lv_obj_get_group(box_)) lv_group_remove_obj(box_);
@@ -43,19 +44,19 @@ WaitBox::WaitBox(lv_obj_t *parent, const BoxLook &look)
     lv_obj_set_pos(box_, look.x, look.y);
     lv_obj_set_width(box_, look.w);
     lv_obj_set_height(box_, LV_SIZE_CONTENT);
-    lv_obj_set_style_border_color(box_, lv_color_hex(kBorderRgb), 0);
+    lv_obj_set_style_border_color(box_, lv_color_hex(theme.line), 0);
     lv_obj_set_style_border_width(box_, 2, 0);
     lv_obj_set_style_border_opa(box_, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(box_, look.gap, 0);
-    lv_obj_set_style_bg_color(box_, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_color(box_, lv_color_hex(theme.bg), 0);
     lv_obj_set_style_bg_opa(box_, LV_OPA_COVER, 0);
     lv_obj_set_style_pad_all(box_, look.pad, 0);
     lv_obj_set_style_pad_row(box_, look.gap, 0);
     lv_obj_set_flex_flow(box_, LV_FLEX_FLOW_COLUMN);
     lv_obj_add_event_cb(box_, delete_cb, LV_EVENT_DELETE, this);
 
-    title_ = add_label(box_, look.title_font, kTextRgb);
-    step_ = add_label(box_, look.text_font, kTextRgb);
+    title_ = add_label(box_, look.title_font, theme.text);
+    step_ = add_label(box_, look.text_font, theme.text);
     bar_ = lv_bar_create(box_);
     if (lv_obj_get_group(bar_)) lv_group_remove_obj(bar_);
     lv_obj_remove_flag(bar_, LV_OBJ_FLAG_CLICKABLE);
@@ -64,15 +65,15 @@ WaitBox::WaitBox(lv_obj_t *parent, const BoxLook &look)
     lv_bar_set_range(bar_, 0, 100);
     lv_obj_set_style_radius(bar_, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     lv_obj_set_style_radius(bar_, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(bar_, lv_color_hex(kTrackRgb), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(bar_, lv_color_hex(theme.line), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(bar_, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(bar_, lv_color_hex(kFillRgb), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(bar_, lv_color_hex(theme.accent), LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(bar_, LV_OPA_COVER, LV_PART_INDICATOR);
     lv_obj_set_style_anim_duration(bar_, 0, LV_PART_MAIN);
-    elapsed_ = add_label(box_, look.text_font, kMutedRgb);
-    slow_ = add_label(box_, look.text_font, kMutedRgb);
-    still_ = add_label(box_, look.text_font, kMutedRgb);
-    cancel_ = add_label(box_, look.text_font, kMutedRgb);
+    elapsed_ = add_label(box_, look.text_font, theme.text_note);
+    slow_ = add_label(box_, look.text_font, theme.text_note);
+    still_ = add_label(box_, look.text_font, theme.text_note);
+    cancel_ = add_label(box_, look.text_font, theme.text_note);
     fit(look);
     lv_obj_add_flag(box_, LV_OBJ_FLAG_HIDDEN);
 }

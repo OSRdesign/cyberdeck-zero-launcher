@@ -1,0 +1,19 @@
+# Launcher themes step 1 (report 067 T6): a TextField with a word selected (handles and bubble), a physical keyboard in the Dark theme. Review only (contact sheets, no golden), the five
+# default sizes. Theme 0 is applied at boot as main.cpp does (scene command "theme").
+title theme Dark: textsel
+review
+theme 0
+env APPLAUNCH_DEV 0
+env APPLAUNCH_OSK auto
+keyboards 1
+apps Settings CLI SSH Calculator
+clock 20:30
+wifi 70
+bt on
+home
+clipboard server on
+fielddemo
+wait 300
+doubletapchar Name 2
+wait 300
+shot theme_dark_textsel

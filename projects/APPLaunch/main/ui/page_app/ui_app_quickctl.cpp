@@ -27,6 +27,7 @@
 
 #include "cp0_ui_metrics_lvgl.h"
 #include "cp0_ui_roller.h"
+#include "cp0_ui_theme.h"
 #include "cp0_ui_widgets.hpp"
 #include "input_keys.h"
 #include "keyboard_input.h"
@@ -39,12 +40,10 @@ namespace {
 using quick_controls::Control;
 using quick_controls::Radio;
 
-constexpr uint32_t kFocus = 0x2D9CDB;        // the focused button's border (as the other native pages' buttons)
-constexpr uint32_t kText = 0xFFFFFF;
-constexpr uint32_t kTextDim = 0x707070;
-constexpr uint32_t kTextOff = 0xB0B0B0;
-constexpr uint32_t kTextOn = 0xC8FFD8;
-constexpr uint32_t kDotOn = 0x66FF99;
+// Colours: the active theme (cp0_ui_theme.h), read when a button is styled: accent (the focused button's border, as
+// the other native pages' buttons), text, text_disabled (dimmed), text_off (Off / busy label and dot), and the state
+// families: danger_button* (Shutdown), warn_button* (Reboot), ok_button* / ok_bright (a radio On), button /
+// button_pressed_neutral (Off, Unknown), button_busy, button_unavailable.
 constexpr uint32_t kPollMs = 120;
 
 struct Look {
@@ -54,27 +53,30 @@ struct Look {
 
 Look look_of(Control control, const quick_controls::State &state)
 {
+    const cp0_ui_theme_t &t = *cp0_ui_theme();
     const bool live = quick_controls::active(control, state);
     switch (control) {
     case Control::Shutdown:
-        return live ? Look{0x8E2B2B, 0xB03A3A, kText, 0, false, false, false}
-                    : Look{0x3A2020, 0x3A2020, kTextDim, 0, false, false, true};
+        return live ? Look{t.danger_button, t.danger_button_pressed, t.text, 0, false, false, false}
+                    : Look{t.danger_button_dim, t.danger_button_dim, t.text_disabled, 0, false, false, true};
     case Control::Reboot:
-        return live ? Look{0x8A5A12, 0xB07418, kText, 0, false, false, false}
-                    : Look{0x3A3020, 0x3A3020, kTextDim, 0, false, false, true};
+        return live ? Look{t.warn_button, t.warn_button_pressed, t.text, 0, false, false, false}
+                    : Look{t.warn_button_dim, t.warn_button_dim, t.text_disabled, 0, false, false, true};
     default: break;
     }
     const bool wifi = control == Control::Wifi;
     const Radio radio = wifi ? state.wifi : state.bluetooth;
     const bool busy = wifi ? state.wifi_busy : state.bluetooth_busy;
-    if (busy) return Look{0x242424, 0x242424, kTextOff, 0xB0B0B0, false, true, false};
+    if (busy) return Look{t.button_busy, t.button_busy, t.text_off, t.text_off, false, true, false};
     switch (radio) {
-    case Radio::On: return Look{0x1E6B47, 0x2A8A5C, kTextOn, kDotOn, true, true, false};
-    case Radio::Off: return Look{0x2A2A2A, 0x3C3C3C, kTextOff, 0xB0B0B0, false, true, false};
-    case Radio::Unavailable: return Look{0x181818, 0x181818, kTextDim, 0, false, false, true};
+    case Radio::On: return Look{t.ok_button, t.ok_button_pressed, t.ok_button_text, t.ok_bright, true, true, false};
+    case Radio::Off: return Look{t.button, t.button_pressed_neutral, t.text_off, t.text_off, false, true, false};
+    case Radio::Unavailable:
+        return Look{t.button_unavailable, t.button_unavailable, t.text_disabled, 0, false, false, true};
     case Radio::Unknown: break;
     }
-    return Look{0x2A2A2A, 0x3C3C3C, kTextOff, 0xB0B0B0, false, true, false}; // Unknown: tap reads again
+    // Unknown: tap reads again
+    return Look{t.button, t.button_pressed_neutral, t.text_off, t.text_off, false, true, false};
 }
 
 const char *glyph(Control control)
@@ -121,7 +123,7 @@ UIQuickControlsPage::UIQuickControlsPage() : AppPage(), controller_(quick_contro
         lv_obj_remove_flag(ui_APP_Container, LV_OBJ_FLAG_CLICK_FOCUSABLE);
     }
     if (root_screen_) {
-        lv_obj_set_style_bg_color(root_screen_, lv_color_black(), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(root_screen_, lv_color_hex(cp0_ui_theme()->bg), LV_PART_MAIN);
         lv_obj_remove_flag(root_screen_, LV_OBJ_FLAG_CLICK_FOCUSABLE); // a tap beside the buttons keeps the key focus
     }
     if (lv_obj_t *parent = ui_APP_Container ? ui_APP_Container : root_screen_) build(parent);
@@ -183,7 +185,7 @@ void UIQuickControlsPage::build(lv_obj_t *parent)
         lv_obj_set_style_outline_width(button, 0, 0);
         lv_obj_set_style_pad_all(button, 0, 0);
         for (lv_state_t state : {LV_STATE_FOCUSED, LV_STATE_FOCUS_KEY}) {
-            lv_obj_set_style_border_color(button, lv_color_hex(kFocus), state);
+            lv_obj_set_style_border_color(button, lv_color_hex(cp0_ui_theme()->accent), state);
             lv_obj_set_style_border_width(button, std::max(2, layout_.pad / 2), state);
             lv_obj_set_style_outline_width(button, 0, state);
         }
@@ -226,8 +228,9 @@ void UIQuickControlsPage::place_tile(Tile &tile, const std::string &text)
 
     lv_obj_set_style_bg_color(tile.button, lv_color_hex(look.bg), 0);
     lv_obj_set_style_bg_color(tile.button, lv_color_hex(look.pressed), LV_STATE_PRESSED);
-    lv_obj_set_style_text_color(tile.name, lv_color_hex(look.dim ? kTextDim : kText), 0);
-    lv_obj_set_style_text_color(tile.icon, lv_color_hex(look.dim ? kTextDim : kText), 0);
+    const uint32_t label_rgb = look.dim ? cp0_ui_theme()->text_disabled : cp0_ui_theme()->text;
+    lv_obj_set_style_text_color(tile.name, lv_color_hex(label_rgb), 0);
+    lv_obj_set_style_text_color(tile.icon, lv_color_hex(label_rgb), 0);
     lv_obj_set_style_text_color(tile.sub, lv_color_hex(look.sub), 0);
     lv_label_set_text(tile.sub, text.c_str());
 

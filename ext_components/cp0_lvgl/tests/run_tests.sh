@@ -705,6 +705,7 @@ fi
     "$root/src/cp0_ui_metrics.c" \
     "$root/src/cp0_ui_roller.c" \
     "$root/src/cp0_ui_list.c" \
+    "$root/src/cp0_ui_theme.c" \
     "$root/tests/test_ui_list.c" -o "$binary"
 "$binary"
 
@@ -787,6 +788,16 @@ fi
     "$root/src/cp0_ui_metrics.c" \
     "$root/src/cp0_ui_overlay.c" \
     "$root/tests/test_ui_overlay.c" -o "$binary"
+"$binary"
+
+# Report 067 T1: the colour themes (Dark = today's values and the CP0_*_RGB macros, every field filled in every
+# theme, the WCAG contrast floors, ids / names / the active theme, the derivation rule); the header and source stay C99
+"${CC:-cc}" -std=c99 -pedantic -Wall -Wextra -Werror -fsyntax-only \
+    -I"$root/include" "$root/src/cp0_ui_theme.c"
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror \
+    -I"$root/include" \
+    "$root/src/cp0_ui_theme.c" \
+    "$root/tests/test_ui_theme.c" -lm -o "$binary"
 "$binary"
 
 "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -pthread \

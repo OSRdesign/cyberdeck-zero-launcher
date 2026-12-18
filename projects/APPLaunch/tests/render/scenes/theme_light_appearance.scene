@@ -1,0 +1,18 @@
+# Launcher themes step 1 (report 067 T6): Settings > Theme, the theme in force checked in the Light theme. Review only (contact sheets, no golden), the five
+# default sizes. Theme 1 is applied at boot as main.cpp does (scene command "theme").
+title theme Light: appearance
+review
+theme 1
+env APPLAUNCH_DEV 0
+apps Settings CLI SSH Calculator
+clock 20:30
+wifi 70
+bt on
+home
+launch Settings
+key DOWN
+wait 300
+key ENTER
+wait 300
+expect_text "Light"
+shot theme_light_appearance

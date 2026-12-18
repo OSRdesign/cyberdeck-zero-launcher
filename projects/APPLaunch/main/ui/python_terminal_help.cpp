@@ -4,7 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "python_terminal_help.hpp"
+#include "cli_terminal_help.hpp"
+
+#include "cp0_ui_theme.h"
 
 lv_obj_t *create_python_help(lv_obj_t *parent)
 {
@@ -15,7 +17,7 @@ lv_obj_t *create_python_help(lv_obj_t *parent)
     lv_obj_remove_style_all(overlay);
     lv_obj_set_size(overlay, 320, 150);
     lv_obj_set_pos(overlay, 0, 0);
-    lv_obj_set_style_bg_color(overlay, lv_color_hex(0x10151C), 0);
+    lv_obj_set_style_bg_color(overlay, lv_color_hex(cp0_ui_theme()->help_bg), 0);
     lv_obj_set_style_bg_opa(overlay, LV_OPA_COVER, 0);
     lv_obj_clear_flag(
         overlay, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
@@ -29,7 +31,7 @@ lv_obj_t *create_python_help(lv_obj_t *parent)
     lv_obj_set_size(label, 296, 132);
     lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(label, lv_color_hex(0xF0F6FC), 0);
+    lv_obj_set_style_text_color(label, lv_color_hex(cp0_ui_theme()->text_help), 0);
     lv_obj_set_style_text_line_space(label, 2, 0);
     lv_label_set_text(label,
                       "Python Help\n"

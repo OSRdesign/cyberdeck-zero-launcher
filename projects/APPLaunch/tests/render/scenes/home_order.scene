@@ -25,6 +25,8 @@ shot home_order_seeded
 expect_same home_order_expected
 # Settings > Launcher: the reset row is the section's last
 launch Settings
+# Theme (report 067 T5) is the row after Screen: one more Down to the same section
+key DOWN
 key DOWN
 key DOWN
 key DOWN

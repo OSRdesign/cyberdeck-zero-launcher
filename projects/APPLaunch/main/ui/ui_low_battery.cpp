@@ -11,6 +11,7 @@
 #include "keyboard_input.h"
 #include "input_keys.h"
 #include "lvgl/lvgl.h"
+#include "cp0_ui_theme.h"
 
 #include <set>
 #include <string>
@@ -153,7 +154,7 @@ void create_overlay()
     lv_obj_add_event_cb(tint, critical_child_deleted_cb, LV_EVENT_DELETE, nullptr);
     lv_obj_remove_style_all(tint);
     lv_obj_set_size(tint, kScreenWidth, kScreenHeight);
-    lv_obj_set_style_bg_color(tint, lv_color_hex(0xFF0000), 0);
+    lv_obj_set_style_bg_color(tint, lv_color_hex(cp0_ui_theme()->alert_tint), 0);
     lv_obj_set_style_bg_opa(tint, LV_OPA_20, 0);
     lv_obj_clear_flag(tint, (lv_obj_flag_t)(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
 
@@ -167,9 +168,9 @@ void create_overlay()
     lv_obj_clear_flag(panel, (lv_obj_flag_t)(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
     lv_obj_set_pos(panel, 18, 73);
     lv_obj_set_size(panel, 284, 94);
-    lv_obj_set_style_bg_color(panel, lv_color_hex(0x160000), 0);
+    lv_obj_set_style_bg_color(panel, lv_color_hex(cp0_ui_theme()->alert_bg), 0);
     lv_obj_set_style_bg_opa(panel, LV_OPA_80, 0);
-    lv_obj_set_style_border_color(panel, lv_color_hex(0xFF3030), 0);
+    lv_obj_set_style_border_color(panel, lv_color_hex(cp0_ui_theme()->alert_border), 0);
     lv_obj_set_style_border_width(panel, 2, 0);
 
     lv_obj_t *title = lv_label_create(panel);
@@ -181,7 +182,7 @@ void create_overlay()
     lv_obj_set_width(title, 260);
     lv_obj_set_pos(title, 12, 10);
     lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_text_color(title, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(cp0_ui_theme()->text), 0);
     lv_obj_set_style_text_font(title, &lv_font_montserrat_14, 0);
 
     countdown_label = lv_label_create(panel);
@@ -194,7 +195,7 @@ void create_overlay()
     lv_obj_set_width(countdown_label, 260);
     lv_obj_set_pos(countdown_label, 12, 36);
     lv_obj_set_style_text_align(countdown_label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_text_color(countdown_label, lv_color_hex(0xFF4444), 0);
+    lv_obj_set_style_text_color(countdown_label, lv_color_hex(cp0_ui_theme()->alert_text), 0);
     lv_obj_set_style_text_font(countdown_label, &lv_font_montserrat_14, 0);
 
     message_label = lv_label_create(panel);
@@ -207,7 +208,7 @@ void create_overlay()
     lv_obj_set_pos(message_label, 12, 64);
     lv_label_set_long_mode(message_label, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(message_label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_text_color(message_label, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_text_color(message_label, lv_color_hex(cp0_ui_theme()->text), 0);
     lv_obj_set_style_text_font(message_label, &lv_font_montserrat_10, 0);
 
     lv_obj_add_flag(overlay, LV_OBJ_FLAG_HIDDEN);
@@ -240,15 +241,16 @@ void render(uint32_t now, bool force)
     const bool warning_changed = warning != rendered_warning;
     if (warning_changed) {
         const bool reminder = warning == LowBatteryWarning::Reminder;
+        const cp0_ui_theme_t &theme = *cp0_ui_theme();
         if (reminder) lv_obj_add_flag(overlay, LV_OBJ_FLAG_CLICKABLE);
         else lv_obj_clear_flag(overlay, LV_OBJ_FLAG_CLICKABLE);
         flash_tick = now;
         lv_obj_set_style_bg_opa(tint, reminder ? LV_OPA_TRANSP : LV_OPA_20, 0);
-        lv_obj_set_style_bg_color(panel, lv_color_hex(reminder ? 0x171717 : 0x160000), 0);
+        lv_obj_set_style_bg_color(panel, lv_color_hex(reminder ? theme.alert_reminder_bg : theme.alert_bg), 0);
         lv_obj_set_style_bg_opa(panel, reminder ? LV_OPA_COVER : LV_OPA_80, 0);
-        lv_obj_set_style_border_color(panel, lv_color_hex(reminder ? 0xFFAA00 : 0xFF3030), 0);
+        lv_obj_set_style_border_color(panel, lv_color_hex(reminder ? theme.alert_reminder : theme.alert_border), 0);
         lv_obj_set_style_text_color(countdown_label,
-                                    lv_color_hex(reminder ? 0xFFAA00 : 0xFF4444), 0);
+                                    lv_color_hex(reminder ? theme.alert_reminder : theme.alert_text), 0);
         lv_label_set_text(message_label, reminder ? "Connect a charger. Press Enter to close."
                                                  : "Shut down now or connect a charger.");
     }
